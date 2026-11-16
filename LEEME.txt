@@ -1,0 +1,41 @@
+﻿CruciGramix: crucigramas y sopas de letras en español
+======================================================
+
+Qué hace falta
+- Node.js 20 o posterior (https://nodejs.org, versión LTS).
+- Internet la primera vez, para descargar las dependencias.
+
+Cómo se usa
+Descomprime la carpeta donde quieras y arranca el programa según tu sistema. La primera vez
+instala lo necesario; después prepara la app y la abre en el navegador.
+
+  Windows
+    Doble clic en CruciGramix.bat. Para cerrarlo, cierra la ventana negra.
+
+  macOS
+    La primera vez, abre Terminal, escribe «sh » (con el espacio), arrastra CruciGramix.sh a
+    la ventana y pulsa Intro.
+    Si prefieres el doble clic, dale antes permiso de ejecución desde Terminal:
+        chmod +x CruciGramix.command CruciGramix.sh
+    y después doble clic en CruciGramix.command. Si macOS avisa de que no puede abrirlo por
+    venir de internet, usa clic derecho > Abrir.
+
+  Linux
+    En un terminal, dentro de la carpeta:
+        sh CruciGramix.sh
+
+  En macOS y Linux se cierra con Ctrl+C o cerrando la ventana del terminal.
+
+Desde el móvil
+Con el programa arrancado en el ordenador y el móvil en la misma wifi, abre en el navegador del
+móvil la dirección «Network» que muestra la ventana (algo como http://192.168.1.20:4173).
+Puede que el cortafuegos pregunte si permite el acceso a la red: di que sí.
+
+A mano
+    npm install
+    npm run build
+    npm run preview
+
+Los pasatiempos guardados y los resueltos se quedan en el navegador de cada dispositivo.
+
+Las palabras y definiciones proceden del Wikcionario en español (CC BY-SA).

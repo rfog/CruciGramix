@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-nas/
+paquete/
+certs/
+deploy/nas/local.psd1
+# Volcados y resultados intermedios: se regeneran con tools/ (ver README.md). Las pistas de la IA
+# sí van, porque rehacerlas lleva horas con un modelo local.
+data/*
+!data/pistas.jsonl
+.claude/

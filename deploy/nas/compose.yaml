@@ -1,0 +1,18 @@
+# CruciGramix con Docker (por ejemplo, en un NAS con Container Manager o Portainer).
+# La carpeta de este fichero lleva al lado: web/ (la app compilada, con la colección), nginx.conf
+# y certs/ (certificado y clave en PEM). No hay que construir ninguna imagen: se usa la oficial de
+# nginx y la app se monta como volumen; actualizarla es copiar web/ de nuevo, sin reiniciar.
+services:
+  crucigramix:
+    image: nginx:stable-alpine
+    container_name: crucigramix
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Madrid
+    ports:
+      - "5180:80"
+      - "5543:443"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
