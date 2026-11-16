@@ -9,3 +9,4 @@ deploy/nas/local.psd1
 data/*
 !data/pistas.jsonl
 .claude/
+.publico-prohibido

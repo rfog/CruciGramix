@@ -100,7 +100,7 @@ Compone crucigramas sin el límite de tiempo del móvil (5 min cada uno por defe
 | `tools/` | Preparación de datos, colección, paquete y pruebas de consola (`generar.mjs`, `pdf-prueba.mjs`) |
 | `deploy/nas/` | `compose.yaml` y `nginx.conf` del contenedor |
 | `data/` | Volcados y resultados intermedios; solo `pistas.jsonl` va en el repositorio |
-| `docs/` | Notas de diseño, despliegue y la chuleta |
+| `docs/` | Notas de diseño, despliegue, la chuleta y cómo se publica este repositorio ([publicar.md](docs/publicar.md)) |
 
 ## Licencias
 

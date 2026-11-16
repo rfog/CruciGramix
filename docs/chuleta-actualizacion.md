@@ -163,6 +163,19 @@ destino y el certificado se leen de `deploy/nas/local.psd1`; detalles en
 .\publish-nas.ps1
 ```
 
+## 11. Publicar en el repositorio público
+
+Después de confirmar en `main` los cambios (y los datos nuevos), se pasan a la rama `publico` y
+se suben. Detalles en [publicar.md](publicar.md).
+
+```powershell
+node tools/publicar.mjs --ver
+```
+
+```powershell
+node tools/publicar.mjs "Qué cambia" --subir
+```
+
 ## Todo seguido
 
 ```powershell
