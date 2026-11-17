@@ -15,16 +15,16 @@ export type TipoReloj = 'crucigrama' | 'sopa' | 'damero' | 'sudoku';
 
 /** Tiempo inicial y premio por letra de cada palabra completada, en segundos. */
 export const CONTRARRELOJ: Record<TipoReloj, { inicial: number; porLetra: number }> = {
-  crucigrama: { inicial: 120, porLetra: 5 },
+  crucigrama: { inicial: 240, porLetra: 5 },
   sopa: { inicial: 45, porLetra: 4 },
-  damero: { inicial: 90, porLetra: 6 },
+  damero: { inicial: 180, porLetra: 6 },
   // En el sudoku, la «palabra» es cada fila, columna o caja completa (9 casillas): 18 s.
   // El tiempo inicial depende del nivel (ver SUDOKU_INICIAL).
-  sudoku: { inicial: 300, porLetra: 2 },
+  sudoku: { inicial: 600, porLetra: 2 },
 };
 
 /** Tiempo inicial del sudoku según el nivel, en segundos. */
-export const SUDOKU_INICIAL = { facil: 180, medio: 300, dificil: 480 };
+export const SUDOKU_INICIAL = { facil: 360, medio: 600, dificil: 960 };
 
 /** `inicial` (en segundos) sustituye al tiempo inicial del tipo; se guarda para «Empezar de nuevo». */
 export function nuevoContrarreloj(tipo: TipoReloj, inicial?: number): Contrarreloj {
