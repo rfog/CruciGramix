@@ -3,6 +3,7 @@ import { listar, guardar, borrar } from './almacen';
 import { componer as pedirCrucigrama } from './motor';
 import { cargarIndice } from './coleccion';
 import { resueltosColeccion } from './almacen';
+import { casillaContrarreloj, nuevoContrarreloj, textoTiempo } from './reloj';
 import type { Crucigrama, Modo, PalabraPropia } from './tipos';
 
 const TAMANOS = [8, 10, 12, 13];
@@ -123,12 +124,14 @@ export function mostrarInicio(app: HTMLElement, abrir: (id: string) => void, ver
         id: Date.now().toString(36),
         creado: Date.now(),
         entradas: new Array(r.crucigrama.celdas.length).fill(''),
+        ...(contrarreloj.marcada() ? { contrarreloj: nuevoContrarreloj('crucigrama') } : {}),
       };
       guardar(c);
       abrir(c.id);
     }).catch(() => { componer.disabled = false; estado.textContent = 'Error al componer el crucigrama.'; });
   };
-  nuevo.append(filaFilas, filaColumnas, filaModo, plegable, componer, estado);
+  const contrarreloj = casillaContrarreloj('crucigrama');
+  nuevo.append(filaFilas, filaColumnas, filaModo, plegable, contrarreloj.elemento, componer, estado);
   vista.append(nuevo);
 
   // --- Colección (solo si hay una publicada) ---
@@ -161,7 +164,7 @@ export function mostrarInicio(app: HTMLElement, abrir: (id: string) => void, ver
       const fecha = new Date(r.creado).toLocaleDateString('es', { day: 'numeric', month: 'short' });
       b.append(
         el('span', 'partida-titulo', r.titulo || `${r.filas}×${r.columnas} · ${r.modo === 'negros' ? 'negras' : 'barras'}`),
-        el('span', 'partida-detalle', (r.titulo ? `${r.filas}×${r.columnas} · ` : '') + (r.terminado ? `Terminado · ${fecha}` : `${Math.round(r.progreso * 100)} % · ${fecha}`)),
+        el('span', 'partida-detalle', (r.titulo ? `${r.filas}×${r.columnas} · ` : '') + (r.terminado ? `Terminado${textoTiempo(r)} · ${fecha}` : `${Math.round(r.progreso * 100)} % · ${fecha}`)),
       );
       b.onclick = () => abrir(r.id);
       const x = el('button', 'borrar', '✕');

@@ -1,6 +1,7 @@
 // Pantalla de sopas de letras: componer una nueva y continuar las guardadas.
 import { listarSopas, guardarSopa, borrarSopa, ID_SOPA } from './almacen';
 import { componerSopa } from './motor';
+import { casillaContrarreloj, nuevoContrarreloj, textoTiempo } from './reloj';
 import type { Nivel, Sopa } from './tipos';
 
 const TAMANOS = [10, 12, 15, 18];
@@ -90,6 +91,7 @@ export function mostrarSopas(app: HTMLElement, nav: { volver: () => void; abrir:
   const componer = el('button', 'principal', 'Componer');
   const estado = el('p', 'estado');
   estado.setAttribute('role', 'status');
+  const contrarreloj = casillaContrarreloj('sopa');
   componer.onclick = () => {
     const leidas = plegable.open ? leerPropias(area.value, opciones.filas, opciones.columnas) : { propias: [] };
     if ('error' in leidas) { estado.textContent = leidas.error; return; }
@@ -99,7 +101,10 @@ export function mostrarSopas(app: HTMLElement, nav: { volver: () => void; abrir:
       componer.disabled = false;
       if (!r.ok) { estado.textContent = r.error; return; }
       if (r.sinSitio.length) { estado.textContent = `No caben: ${r.sinSitio.join(', ')}. Prueba con un tamaño mayor.`; return; }
-      const s: Sopa = { ...r.sopa, id: ID_SOPA + Date.now().toString(36), creado: Date.now(), halladas: [] };
+      const s: Sopa = {
+        ...r.sopa, id: ID_SOPA + Date.now().toString(36), creado: Date.now(), halladas: [],
+        ...(contrarreloj.marcada() ? { contrarreloj: nuevoContrarreloj('sopa') } : {}),
+      };
       guardarSopa(s);
       nav.abrir(s.id);
     }).catch(() => { componer.disabled = false; estado.textContent = 'Error al componer la sopa de letras.'; });
@@ -111,7 +116,7 @@ export function mostrarSopas(app: HTMLElement, nav: { volver: () => void; abrir:
     fila('Palabras', numeros(CUANTAS), () => opciones.cuantas, (v) => { opciones.cuantas = v; }),
     fila('Largo mín.', numeros(MINIMOS), () => opciones.minLetras, (v) => { opciones.minLetras = v; }),
     fila('Dificultad', NIVELES.map(([v, t]) => [v, t] as [Nivel, string]), () => opciones.nivel, (v) => { opciones.nivel = v; }),
-    ayudaNivel, plegable, componer, estado,
+    ayudaNivel, plegable, contrarreloj.elemento, componer, estado,
   );
   pintores.forEach((p) => p());
   vista.append(nuevo);
@@ -127,7 +132,7 @@ export function mostrarSopas(app: HTMLElement, nav: { volver: () => void; abrir:
       const fecha = new Date(r.creado).toLocaleDateString('es', { day: 'numeric', month: 'short' });
       b.append(
         el('span', 'partida-titulo', r.titulo || `${r.filas}×${r.columnas} · ${r.palabras} palabras`),
-        el('span', 'partida-detalle', r.terminado ? `Terminada · ${fecha}` : `${r.halladas} de ${r.palabras} · ${fecha}`),
+        el('span', 'partida-detalle', r.terminado ? `Terminada${textoTiempo(r)} · ${fecha}` : `${r.halladas} de ${r.palabras} · ${fecha}`),
       );
       b.onclick = () => nav.abrir(r.id);
       const x = el('button', 'borrar', '✕');

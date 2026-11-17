@@ -3,7 +3,9 @@ import { mostrarMenu } from './menu';
 import { mostrarInicio } from './inicio';
 import { mostrarResolver } from './resolver';
 import { mostrarEditor } from './editor';
-import { cargar, cargarDamero, cargarSopa, ID_DAMERO, ID_SOPA, PREFIJO_COLECCION } from './almacen';
+import { cargar, cargarDamero, cargarSopa, cargarSudoku, ID_DAMERO, ID_SOPA, ID_SUDOKU, PREFIJO_COLECCION } from './almacen';
+import { mostrarSudokus } from './sudoku-inicio';
+import { mostrarSudoku } from './sudoku-resolver';
 import { mostrarColeccion } from './coleccion';
 import { mostrarSopas } from './sopa-inicio';
 import { mostrarSopa } from './sopa-resolver';
@@ -14,7 +16,7 @@ const app = document.getElementById('app')!;
 
 function irMenu() {
   history.replaceState(null, '', '#');
-  mostrarMenu(app, { crucigramas: irInicio, sopas: irSopas, dameros: irDameros });
+  mostrarMenu(app, { crucigramas: irInicio, sopas: irSopas, dameros: irDameros, sudokus: irSudokus });
 }
 
 function irInicio() {
@@ -66,6 +68,18 @@ function irDamero(id: string) {
   mostrarDamero(app, d, { volver: irDameros });
 }
 
+function irSudokus() {
+  history.replaceState(null, '', '#sudokus');
+  mostrarSudokus(app, { volver: irMenu, abrir: irSudoku });
+}
+
+function irSudoku(id: string) {
+  const s = cargarSudoku(id);
+  if (!s) return irSudokus();
+  history.replaceState(null, '', '#' + id);
+  mostrarSudoku(app, s, { volver: irSudokus });
+}
+
 // Al recargar se vuelve a la pantalla (o al pasatiempo) que estaba abierta.
 const inicial = location.hash.slice(1);
 if (!inicial) irMenu();
@@ -73,6 +87,8 @@ else if (inicial === 'crucigramas') irInicio();
 else if (inicial === 'coleccion') irColeccion();
 else if (inicial === 'sopas') irSopas();
 else if (inicial === 'dameros') irDameros();
+else if (inicial === 'sudokus') irSudokus();
+else if (inicial.startsWith(ID_SUDOKU)) irSudoku(inicial);
 else if (inicial.startsWith(ID_SOPA)) irSopa(inicial);
 else if (inicial.startsWith(ID_DAMERO)) irDamero(inicial);
 else irResolver(inicial);

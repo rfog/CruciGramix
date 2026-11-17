@@ -5,6 +5,7 @@ import { listarDameros, guardarDamero, borrarDamero, textosUsados, anotarTextosU
 import { componerDamero } from './motor';
 import { TEXTOS } from './textos';
 import type { Texto } from './textos';
+import { casillaContrarreloj, nuevoContrarreloj, textoTiempo } from './reloj';
 import type { Damero } from './tipos';
 
 type Largo = 'corto' | 'medio' | 'largo';
@@ -90,6 +91,7 @@ export function mostrarDameros(app: HTMLElement, nav: { volver: () => void; abri
   const componer = el('button', 'principal', 'Componer');
   const estado = el('p', 'estado');
   estado.setAttribute('role', 'status');
+  const contrarreloj = casillaContrarreloj('damero');
   componer.onclick = async () => {
     const propio = plegable.open && area.value.trim();
     let fuente: { texto: string; autor?: string; obra?: string };
@@ -112,13 +114,16 @@ export function mostrarDameros(app: HTMLElement, nav: { volver: () => void; abri
       const letras = r.damero.patron.replace(/#/g, '');
       const entradas = new Array(letras.length).fill('');
       for (const i of r.damero.dadas) entradas[i] = letras[i];
-      const d: Damero = { ...r.damero, ...fuente, id: ID_DAMERO + Date.now().toString(36), creado: Date.now(), entradas };
+      const d: Damero = {
+        ...r.damero, ...fuente, id: ID_DAMERO + Date.now().toString(36), creado: Date.now(), entradas,
+        ...(contrarreloj.marcada() ? { contrarreloj: nuevoContrarreloj('damero') } : {}),
+      };
       guardarDamero(d);
       if (!propio) { usados.add(claveDe(fuente.texto)); anotarTextosUsados(usados); }
       nav.abrir(d.id);
     }).catch(() => { componer.disabled = false; estado.textContent = 'Error al componer el damero.'; });
   };
-  nuevo.append(plegable, componer, estado);
+  nuevo.append(plegable, contrarreloj.elemento, componer, estado);
   vista.append(nuevo);
 
   const guardados = listarDameros();
@@ -132,7 +137,7 @@ export function mostrarDameros(app: HTMLElement, nav: { volver: () => void; abri
       const fecha = new Date(r.creado).toLocaleDateString('es', { day: 'numeric', month: 'short' });
       b.append(
         el('span', 'partida-titulo', r.titulo || (r.terminado && r.autor ? r.autor : `Damero de ${r.letras} letras`)),
-        el('span', 'partida-detalle', r.terminado ? `Terminado · ${fecha}` : `${Math.round(r.progreso * 100)} % · ${fecha}`),
+        el('span', 'partida-detalle', r.terminado ? `Terminado${textoTiempo(r)} · ${fecha}` : `${Math.round(r.progreso * 100)} % · ${fecha}`),
       );
       b.onclick = () => nav.abrir(r.id);
       const x = el('button', 'borrar', '✕');

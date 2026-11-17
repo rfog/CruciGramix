@@ -276,3 +276,52 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--marca); outl
   .dam-texto { flex: 1 1 50%; max-height: none; align-self: flex-start; max-height: 100%; }
   .dam-lista { flex: 1 1 50%; }
 }
+
+/* ---------- Reloj ---------- */
+.reloj { flex: none; min-width: 44px; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--tenue); font-size: 0.95rem; }
+.reloj.apurado { color: var(--activa); }
+.reloj.agotado { color: var(--mal); }
+.reloj.parado { opacity: 0.7; }
+.casilla-ayuda { display: block; color: var(--tenue); font-size: 0.8rem; line-height: 1.3; margin-top: 2px; }
+.dam-tiempo { color: var(--tenue); margin: 0 10px 10px; }
+
+/* ---------- Sudoku ---------- */
+.sk-tablero {
+  --lado: 36px; display: grid; grid-template-columns: repeat(9, var(--lado)); grid-auto-rows: var(--lado);
+  gap: 1px; background: var(--borde); border: 2px solid var(--linea); width: max-content; touch-action: manipulation;
+}
+.sk-c {
+  background: var(--casilla); display: flex; align-items: center; justify-content: center; position: relative;
+  font-size: calc(var(--lado) * 0.6); line-height: 1; color: var(--marca); font-variant-numeric: tabular-nums;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.sk-c.dada { color: var(--tinta); font-weight: 700; }
+.sk-c.borde-d { box-shadow: 2px 0 0 0 var(--linea); z-index: 1; }
+.sk-c.borde-b { box-shadow: 0 2px 0 0 var(--linea); z-index: 1; }
+.sk-c.borde-d.borde-b { box-shadow: 2px 0 0 0 var(--linea), 0 2px 0 0 var(--linea), 2px 2px 0 0 var(--linea); }
+.sk-c.zona-activa { background: var(--palabra); }
+.sk-c.igual { background: color-mix(in srgb, var(--activa) 45%, var(--casilla)); }
+.sk-c.activa { background: var(--activa); }
+.sk-c.repetida, .sk-c.mal { color: var(--mal); }
+.sk-c.repetida::after { content: ''; position: absolute; inset: 2px; border: 2px solid var(--mal); border-radius: 4px; opacity: 0.55; }
+.sk-notas { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; height: 100%; padding: 1px; }
+.sk-notas span {
+  display: flex; align-items: center; justify-content: center; font-size: calc(var(--lado) * 0.26);
+  color: var(--tenue); font-weight: 600;
+}
+.sk-barra { flex: none; display: flex; gap: 8px; justify-content: center; padding: 8px 6px 4px; }
+.sk-modo {
+  min-width: 112px; height: 40px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta);
+  font-weight: 600; color: var(--marca); padding: 0 16px;
+}
+.sk-modo[aria-pressed='true'] { background: var(--marca); color: var(--sobre-marca); border-color: var(--marca); }
+.sk-teclado { flex: none; display: flex; gap: 4px; justify-content: center; padding: 4px 4px 8px; }
+.sk-tecla {
+  flex: 1 1 0; max-width: 58px; height: 56px; border-radius: 8px; background: var(--tecla); border: 1px solid var(--borde);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+}
+.sk-tecla:active { background: var(--palabra); }
+.sk-num { font-size: 1.45rem; font-weight: 600; color: var(--marca); line-height: 1; }
+.sk-quedan { font-size: 0.68rem; color: var(--tenue); min-height: 0.8rem; }
+.sk-teclado.notas .sk-num { font-size: 1rem; color: var(--tenue); }
+.sk-tecla.completo { opacity: 0.35; }

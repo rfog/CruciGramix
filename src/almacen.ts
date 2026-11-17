@@ -1,5 +1,7 @@
 // Guardado local de los crucigramas (uno por clave, más un índice ligero para la lista).
-import type { Crucigrama, Damero, Sopa } from './tipos';
+import type { Crucigrama, Damero, Sopa, Sudoku } from './tipos';
+import { tiempoResumen } from './reloj';
+import type { TiempoResumen } from './reloj';
 import { NEGRO } from './tipos';
 
 const PREFIJO = 'crucigramix.c.';
@@ -14,7 +16,7 @@ export function resueltosColeccion(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(RESUELTOS) ?? '[]')); } catch { return new Set(); }
 }
 
-export interface Resumen {
+export interface Resumen extends TiempoResumen {
   id: string;
   creado: number;
   titulo?: string;
@@ -45,7 +47,7 @@ export function guardar(c: Crucigrama): void {
   const escritas = c.entradas.filter((x, i) => x && c.celdas[i] !== NEGRO).length;
   const resumen: Resumen = {
     id: c.id, creado: c.creado, titulo: c.titulo?.trim() || undefined, filas: c.filas, columnas: c.columnas, modo: c.modo,
-    progreso: blancas ? escritas / blancas : 0, terminado: !!c.terminado,
+    progreso: blancas ? escritas / blancas : 0, terminado: !!c.terminado, ...tiempoResumen(c),
   };
   try {
     localStorage.setItem(PREFIJO + c.id, JSON.stringify(c));
@@ -71,7 +73,7 @@ const INDICE_SOPAS = 'crucigramix.sopas';
 /** Los ids de las sopas empiezan así, para distinguirlas de los crucigramas en la dirección. */
 export const ID_SOPA = 'sopa-';
 
-export interface ResumenSopa {
+export interface ResumenSopa extends TiempoResumen {
   id: string;
   creado: number;
   titulo?: string;
@@ -100,7 +102,7 @@ export function cargarSopa(id: string): Sopa | null {
 export function guardarSopa(s: Sopa): void {
   const resumen: ResumenSopa = {
     id: s.id, creado: s.creado, titulo: s.titulo?.trim() || undefined, filas: s.filas, columnas: s.columnas,
-    palabras: s.palabras.length, halladas: s.halladas.length, terminado: !!s.terminado,
+    palabras: s.palabras.length, halladas: s.halladas.length, terminado: !!s.terminado, ...tiempoResumen(s),
   };
   try {
     localStorage.setItem(PREFIJO_SOPA + s.id, JSON.stringify(s));
@@ -120,7 +122,7 @@ const PREFIJO_DAMERO = 'crucigramix.d.';
 const INDICE_DAMEROS = 'crucigramix.dameros';
 export const ID_DAMERO = 'damero-';
 
-export interface ResumenDamero {
+export interface ResumenDamero extends TiempoResumen {
   id: string;
   creado: number;
   titulo?: string;
@@ -151,7 +153,7 @@ export function guardarDamero(d: Damero): void {
   const escritas = d.entradas.filter((x, i) => x && !d.dadas.includes(i)).length;
   const resumen: ResumenDamero = {
     id: d.id, creado: d.creado, titulo: d.titulo?.trim() || undefined, letras: d.entradas.length,
-    progreso: libres ? escritas / libres : 1, terminado: !!d.terminado, autor: d.autor,
+    progreso: libres ? escritas / libres : 1, terminado: !!d.terminado, autor: d.autor, ...tiempoResumen(d),
   };
   try {
     localStorage.setItem(PREFIJO_DAMERO + d.id, JSON.stringify(d));
@@ -172,4 +174,53 @@ export function textosUsados(): Set<string> {
 }
 export function anotarTextosUsados(usados: Set<string>): void {
   try { localStorage.setItem('crucigramix.damero.textos', JSON.stringify([...usados])); } catch { /* nada */ }
+}
+
+// ---------- Sudokus ----------
+const PREFIJO_SUDOKU = 'crucigramix.k.';
+const INDICE_SUDOKUS = 'crucigramix.sudokus';
+export const ID_SUDOKU = 'sudoku-';
+
+export interface ResumenSudoku extends TiempoResumen {
+  id: string;
+  creado: number;
+  titulo?: string;
+  nivel: Sudoku['nivel'];
+  progreso: number; // 0..1
+  terminado: boolean;
+}
+
+function leerIndiceSudokus(): ResumenSudoku[] {
+  try { return JSON.parse(localStorage.getItem(INDICE_SUDOKUS) ?? '[]'); } catch { return []; }
+}
+
+export function listarSudokus(): ResumenSudoku[] {
+  return leerIndiceSudokus().sort((a, b) => b.creado - a.creado);
+}
+
+export function cargarSudoku(id: string): Sudoku | null {
+  try {
+    const t = localStorage.getItem(PREFIJO_SUDOKU + id);
+    return t ? (JSON.parse(t) as Sudoku) : null;
+  } catch { return null; }
+}
+
+export function guardarSudoku(s: Sudoku): void {
+  const libres = s.pistas.filter((x) => !x).length;
+  const escritas = s.entradas.filter((x, i) => x && !s.pistas[i]).length;
+  const resumen: ResumenSudoku = {
+    id: s.id, creado: s.creado, titulo: s.titulo?.trim() || undefined, nivel: s.nivel,
+    progreso: libres ? escritas / libres : 1, terminado: !!s.terminado, ...tiempoResumen(s),
+  };
+  try {
+    localStorage.setItem(PREFIJO_SUDOKU + s.id, JSON.stringify(s));
+    localStorage.setItem(INDICE_SUDOKUS, JSON.stringify([resumen, ...leerIndiceSudokus().filter((r) => r.id !== s.id)]));
+  } catch { /* almacenamiento lleno o bloqueado: la partida sigue en memoria */ }
+}
+
+export function borrarSudoku(id: string): void {
+  try {
+    localStorage.removeItem(PREFIJO_SUDOKU + id);
+    localStorage.setItem(INDICE_SUDOKUS, JSON.stringify(leerIndiceSudokus().filter((r) => r.id !== id)));
+  } catch { /* nada que hacer */ }
 }

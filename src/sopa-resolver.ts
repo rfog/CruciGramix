@@ -2,6 +2,7 @@
 // última letra de una palabra y, si es de la lista, queda rodeada con un cartucho.
 import { guardarSopa } from './almacen';
 import { exportarDocumento } from './exportar';
+import { crearReloj } from './reloj';
 import type { Sopa } from './tipos';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -29,11 +30,15 @@ export function mostrarSopa(app: HTMLElement, s: Sopa, nav: { volver: () => void
   const cabecera = el('header', 'cabecera');
   const atras = el('button', 'icono', '‹');
   atras.setAttribute('aria-label', 'Volver');
-  atras.onclick = () => { medir.disconnect(); nav.volver(); };
+  atras.onclick = () => { medir.disconnect(); reloj.detener(); nav.volver(); };
   const titulo = el('span', 'titulo');
   const btnMenu = el('button', 'icono', '⋯');
   btnMenu.setAttribute('aria-label', 'Opciones');
-  cabecera.append(atras, titulo, btnMenu);
+  const reloj = crearReloj(s, 'sopa', {
+    guardar: () => guardarSopa(s),
+    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: el reloj cuenta lo que pases.', 5000),
+  });
+  cabecera.append(atras, titulo, reloj.elemento, btnMenu);
 
   const cuerpo = el('div', 'sopa-cuerpo');
   const zona = el('div', 'sopa-zona');
@@ -93,10 +98,15 @@ export function mostrarSopa(app: HTMLElement, s: Sopa, nav: { volver: () => void
     aviso.classList.add('visible');
     window.setTimeout(() => aviso.classList.remove('visible'), ms);
   }
-  function hallar(k: number) {
+  function hallar(k: number, revelada = false) {
     if (s.halladas.includes(k)) return;
     s.halladas.push(k);
-    if (s.halladas.length === s.palabras.length) { s.terminado = true; avisar('¡Sopa de letras completada!', 5000); }
+    const premio = revelada ? 0 : reloj.premiar(k, s.palabras[k].palabra.length);
+    if (s.halladas.length === s.palabras.length) {
+      s.terminado = true;
+      reloj.sincronizar();
+      avisar(`¡Sopa de letras completada en ${reloj.texto()}!`, 5000);
+    } else if (premio) avisar(`+${premio} s`, 1200);
     guardarSopa(s);
     pintar();
   }
@@ -163,12 +173,13 @@ export function mostrarSopa(app: HTMLElement, s: Sopa, nav: { volver: () => void
     };
     accion('Revelar una palabra', () => {
       const faltan = s.palabras.map((_, k) => k).filter((k) => !s.halladas.includes(k));
-      if (faltan.length) hallar(faltan[Math.floor(Math.random() * faltan.length)]);
+      if (faltan.length) hallar(faltan[Math.floor(Math.random() * faltan.length)], true);
     });
     accion('Empezar de nuevo', () => {
       if (!confirm('¿Quitar todas las palabras encontradas?')) return;
-      s.halladas = []; s.terminado = false; guardarSopa(s); pintar();
+      s.halladas = []; s.terminado = false; reloj.reiniciar(); guardarSopa(s); pintar();
     });
+    if (!s.contrarreloj) accion(reloj.visible() ? 'Ocultar el tiempo' : 'Mostrar el tiempo', () => reloj.alternar());
     accion('Exportar a PDF', () => exportarDocumento({
       nombre: s.titulo?.trim() || `sopa-${R}x${C}`,
       crear: async (solucion) => (await import('./sopa-pdf')).crearPdfSopa(s, { solucion }).output('blob'),

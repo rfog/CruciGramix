@@ -2,6 +2,7 @@
 // activa y teclado propio (el del sistema ocuparía media pantalla y no tiene Ñ a mano).
 import { guardar } from './almacen';
 import { exportarPdf } from './exportar';
+import { crearReloj } from './reloj';
 import { ALFABETO, NEGRO } from './tipos';
 import type { Crucigrama, Sentido } from './tipos';
 
@@ -55,7 +56,11 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
   const btnDeshacer = el('button', 'icono', '↶');
   btnDeshacer.setAttribute('aria-label', 'Deshacer');
   btnDeshacer.disabled = true;
-  cabecera.append(atras, titulo, btnDeshacer, btnMenu);
+  const reloj = crearReloj(c, 'crucigrama', {
+    guardar: () => guardar(c),
+    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: el reloj cuenta lo que pases.', 5000),
+  });
+  cabecera.append(atras, titulo, reloj.elemento, btnDeshacer, btnMenu);
 
   const zona = el('div', 'zona');
   const marco = el('div', 'marco');
@@ -171,7 +176,11 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
   // --- Escritura ---
   function comprobarFin() {
     const completo = c.celdas.every((x, i) => x === NEGRO || c.entradas[i] === ALFABETO[x]);
-    if (completo && !c.terminado) { c.terminado = true; avisar('¡Crucigrama completado!', 5000); }
+    if (completo && !c.terminado) {
+      c.terminado = true;
+      reloj.sincronizar();
+      avisar(`¡Crucigrama completado en ${reloj.texto()}!`, 5000);
+    }
     if (!completo) c.terminado = false;
   }
   // Anota el estado de unas casillas antes de cambiarlas (y el cursor de antes del cambio).
@@ -191,10 +200,19 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
     guardar(c);
     pintar();
   }
-  function escribir(letra: string) {
+  // Contrarreloj: las palabras que la casilla deja completas y bien escritas dan tiempo.
+  function premiarCompletas(i: number) {
+    let s = 0;
+    for (const k of [deH[i], deV[i]]) {
+      if (k >= 0 && casillasDe(k).every((j) => c.entradas[j] === ALFABETO[c.celdas[j]])) s += reloj.premiar(k, c.palabras[k].palabra.length);
+    }
+    if (s) avisar(`+${s} s`, 1200);
+  }
+  function escribir(letra: string, revelada = false) {
     anotar([activa]);
     c.entradas[activa] = letra;
     mal.delete(activa);
+    if (!revelada) premiarCompletas(activa);
     avanzar(1);
     comprobarFin();
     guardar(c);
@@ -226,7 +244,7 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
       pintar();
       avisar(mal.size ? `${mal.size} ${mal.size === 1 ? 'letra incorrecta' : 'letras incorrectas'}` : 'Todo lo escrito es correcto');
     });
-    accion('Revelar esta letra', () => { escribir(ALFABETO[c.celdas[activa]]); });
+    accion('Revelar esta letra', () => { escribir(ALFABETO[c.celdas[activa]], true); });
     accion('Revelar esta palabra', () => {
       const k = palabraEn(activa, sentido);
       if (k < 0) return;
@@ -237,8 +255,9 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
     accion('Borrar todo lo escrito', () => {
       if (!confirm('¿Borrar todas las letras escritas?')) return;
       anotar(c.entradas.map((_, i) => i).filter((i) => c.entradas[i]));
-      c.entradas.fill(''); mal.clear(); c.terminado = false; guardar(c); pintar();
+      c.entradas.fill(''); mal.clear(); c.terminado = false; reloj.reiniciar(); guardar(c); pintar();
     });
+    if (!c.contrarreloj) accion(reloj.visible() ? 'Ocultar el tiempo' : 'Mostrar el tiempo', () => reloj.alternar());
     accion('Exportar a PDF', () => exportarPdf(c, vista));
     accion('Editar título y definiciones (muestra las soluciones)', () => { limpiar(); nav.editar(); });
     accion('Cancelar', () => {});
@@ -331,6 +350,7 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
   function limpiar() {
     document.removeEventListener('keydown', alTeclear);
     medir.disconnect();
+    reloj.detener();
   }
 
   pintar();

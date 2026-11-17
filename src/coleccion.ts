@@ -3,6 +3,7 @@
 // (id «col-<id>»); los resueltos se apuntan en este dispositivo.
 import { cargar, guardar, resueltosColeccion, PREFIJO_COLECCION } from './almacen';
 import { exportarPdf } from './exportar';
+import { textoTiempo, tiempoResumen } from './reloj';
 import { NEGRO } from './tipos';
 import type { Crucigrama, Modo } from './tipos';
 
@@ -101,7 +102,7 @@ export function mostrarColeccion(app: HTMLElement, nav: { volver: () => void; ab
         const b = el('button', 'partida');
         const partida = cargar(PREFIJO_COLECCION + e.id);
         const progreso = partida ? partida.entradas.filter((x, i) => x && partida.celdas[i] !== NEGRO).length / Math.max(1, partida.celdas.filter((x) => x !== NEGRO).length) : 0;
-        const situacion = resueltos.has(e.id) ? 'Resuelto ✓' : partida ? `${Math.round(progreso * 100)} %` : 'Nuevo';
+        const situacion = resueltos.has(e.id) ? `Resuelto${partida ? textoTiempo(tiempoResumen(partida)) : ''} ✓` : partida ? `${Math.round(progreso * 100)} %` : 'Nuevo';
         b.append(el('span', 'partida-titulo', partida?.titulo?.trim() || tituloDe(e)), el('span', 'partida-detalle', `${grupoDe(e)} · ${situacion}`));
         b.onclick = async () => {
           try {

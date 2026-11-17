@@ -3,6 +3,7 @@
 // aparece en la otra, porque las dos muestran las mismas casillas.
 import { guardarDamero } from './almacen';
 import { exportarDocumento } from './exportar';
+import { crearReloj } from './reloj';
 import type { Damero } from './tipos';
 
 const TECLAS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
@@ -43,14 +44,18 @@ export function mostrarDamero(app: HTMLElement, d: Damero, nav: { volver: () => 
   const cabecera = el('header', 'cabecera');
   const atras = el('button', 'icono', '‹');
   atras.setAttribute('aria-label', 'Volver');
-  atras.onclick = () => { document.removeEventListener('keydown', alTeclear); nav.volver(); };
+  atras.onclick = () => { document.removeEventListener('keydown', alTeclear); reloj.detener(); nav.volver(); };
   const titulo = el('span', 'titulo');
   const btnDeshacer = el('button', 'icono', '↶');
   btnDeshacer.setAttribute('aria-label', 'Deshacer');
   btnDeshacer.disabled = true;
   const btnMenu = el('button', 'icono', '⋯');
   btnMenu.setAttribute('aria-label', 'Opciones');
-  cabecera.append(atras, titulo, btnDeshacer, btnMenu);
+  const reloj = crearReloj(d, 'damero', {
+    guardar: () => guardarDamero(d),
+    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: el reloj cuenta lo que pases.', 5000),
+  });
+  cabecera.append(atras, titulo, reloj.elemento, btnDeshacer, btnMenu);
 
   // Texto: una casilla por letra y una negra entre palabras.
   const zonaTexto = el('div', 'dam-texto');
@@ -186,14 +191,22 @@ export function mostrarDamero(app: HTMLElement, d: Damero, nav: { volver: () => 
   }
   function comprobarFin() {
     const completo = d.entradas.every((x, i) => x === letras[i]);
-    if (completo && !d.terminado) { d.terminado = true; guardarDamero(d); window.setTimeout(verTexto, 400); }
+    if (completo && !d.terminado) { d.terminado = true; reloj.sincronizar(); guardarDamero(d); window.setTimeout(verTexto, 400); }
     if (!completo) d.terminado = false;
   }
-  function escribir(letra: string) {
+  // Contrarreloj: la definición que la casilla deja completa y bien escrita da tiempo.
+  function premiarCompleta(i: number) {
+    const k = palabraDe[i];
+    if (k < 0 || !d.palabras[k].casillas.every((j) => d.entradas[j] === letras[j])) return;
+    const s = reloj.premiar(k, d.palabras[k].casillas.length);
+    if (s) avisar(`+${s} s`, 1200);
+  }
+  function escribir(letra: string, revelada = false) {
     if (dada[activa]) return;
     anotar([activa]);
     d.entradas[activa] = letra;
     mal.delete(activa);
+    if (!revelada) premiarCompleta(activa);
     avanzar(1);
     comprobarFin();
     guardarDamero(d);
@@ -224,6 +237,7 @@ export function mostrarDamero(app: HTMLElement, d: Damero, nav: { volver: () => 
     dlg.append(el('h3', '', '¡Damero completado!'), el('blockquote', '', d.texto));
     const firma = [d.autor, d.obra].filter(Boolean).join(', ');
     if (firma) dlg.append(el('p', 'dam-firma', `— ${firma}`));
+    if (d.tiempo) dlg.append(el('p', 'dam-tiempo', `Resuelto en ${reloj.texto()}${d.contrarreloj ? (d.contrarreloj.agotado ? ', fuera de tiempo' : ', a tiempo') : ''}.`));
     const cerrar = el('button', 'opcion cerrar', 'Cerrar');
     cerrar.onclick = () => dlg.close();
     dlg.append(cerrar);
@@ -243,7 +257,7 @@ export function mostrarDamero(app: HTMLElement, d: Damero, nav: { volver: () => 
       pintar(false);
       avisar(mal.size ? `${mal.size} ${mal.size === 1 ? 'letra incorrecta' : 'letras incorrectas'}` : 'Todo lo escrito es correcto');
     });
-    accion('Revelar esta letra', () => escribir(letras[activa]));
+    accion('Revelar esta letra', () => escribir(letras[activa], true));
     accion('Revelar esta definición', () => {
       const k = palabraDe[activa];
       if (k < 0) return;
@@ -257,8 +271,9 @@ export function mostrarDamero(app: HTMLElement, d: Damero, nav: { volver: () => 
       const escritas = d.entradas.map((_, i) => i).filter((i) => d.entradas[i] && !dada[i]);
       anotar(escritas);
       for (const i of escritas) d.entradas[i] = '';
-      mal.clear(); d.terminado = false; guardarDamero(d); pintar();
+      mal.clear(); d.terminado = false; reloj.reiniciar(); guardarDamero(d); pintar();
     });
+    if (!d.contrarreloj) accion(reloj.visible() ? 'Ocultar el tiempo' : 'Mostrar el tiempo', () => reloj.alternar());
     accion('Exportar a PDF', () => exportarDocumento({
       nombre: d.titulo?.trim() || `damero-${N}-letras`,
       crear: async (solucion) => (await import('./damero-pdf')).crearPdfDamero(d, { solucion }).output('blob'),

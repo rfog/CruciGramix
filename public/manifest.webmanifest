@@ -1,7 +1,7 @@
 {
   "name": "CruciGramix",
   "short_name": "CruciGramix",
-  "description": "Crea y resuelve crucigramas en español",
+  "description": "Crucigramas, sopas de letras, dameros y sudokus en español",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

@@ -1,10 +1,12 @@
 # CruciGramix
 
-Crucigramas, sopas de letras y dameros en español, compuestos al momento en el propio dispositivo. Es una aplicación web instalable (PWA) que funciona sin conexión, pensada sobre todo para el móvil y la tableta.
+Crucigramas, sopas de letras, dameros y sudokus en español, compuestos al momento en el propio dispositivo. Es una aplicación web instalable (PWA) que funciona sin conexión, pensada sobre todo para el móvil y la tableta.
 
 - **Crucigramas** con casillas negras o con barras, cuadrados o no (de 8 a 13 casillas de lado en el móvil), con palabras propias opcionales.
 - **Colección**: crucigramas grandes compuestos con calma en un ordenador y servidos con la app.
 - **Sopas de letras** y **dameros** (un texto escondido que se descubre resolviendo definiciones; los textos son citas de Wikiquote).
+- **Sudokus** en tres niveles. La dificultad se mide por las técnicas que pide resolverlos razonando, no por el número de pistas; todos tienen solución única y ninguno obliga a probar a ciegas.
+- **Tiempo** de cada partida y, si se elige al crearla, **contrarreloj**: cada palabra (o fila, columna o caja del sudoku) completada da tiempo extra, y si se acaba se puede seguir.
 - Exportación a **PDF** de cualquier pasatiempo, con la solución aparte si se quiere.
 - Todo se guarda en el navegador: no hay cuentas ni servidor que guarde nada.
 
@@ -95,9 +97,9 @@ Compone crucigramas sin el límite de tiempo del móvil (5 min cada uno por defe
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/` | La app (TypeScript, sin framework). `generador.mjs`, `sopa.mjs` y `damero.mjs` componen los pasatiempos y también se usan desde `tools/`; `trabajador.ts` ejecuta el generador en un Web Worker |
+| `src/` | La app (TypeScript, sin framework). `generador.mjs`, `sopa.mjs`, `damero.mjs` y `sudoku.mjs` componen los pasatiempos y también se usan desde `tools/`; `trabajador.ts` ejecuta el generador en un Web Worker |
 | `public/` | Lo que se sirve tal cual: manifiesto, service worker, icono, `datos/` y `coleccion/` |
-| `tools/` | Preparación de datos, colección, paquete y pruebas de consola (`generar.mjs`, `pdf-prueba.mjs`) |
+| `tools/` | Preparación de datos, colección, paquete y pruebas de consola (`generar.mjs`, `pdf-prueba.mjs`, `sudoku.mjs`) |
 | `deploy/nas/` | `compose.yaml` y `nginx.conf` del contenedor |
 | `data/` | Volcados y resultados intermedios; solo `pistas.jsonl` va en el repositorio |
 | `docs/` | Notas de diseño, despliegue, la chuleta y cómo se publica este repositorio ([publicar.md](docs/publicar.md)) |

@@ -1,6 +1,18 @@
 export type Modo = 'negros' | 'barras';
 export type Sentido = 'H' | 'V';
 
+/** Contrarreloj de una partida (ver reloj.ts). */
+export interface Contrarreloj {
+  /** Tiempo disponible en total, en ms: el inicial más lo ganado con las palabras. */
+  limite: number;
+  /** Palabras que ya dieron tiempo, para no premiarlas dos veces si se borran y se reescriben. */
+  premiadas: number[];
+  /** Se acabó el tiempo (aunque se siga jugando). */
+  agotado?: boolean;
+  /** Tiempo inicial en ms, si no es el del tipo de pasatiempo (sudoku: según el nivel). */
+  inicial?: number;
+}
+
 export const NEGRO = 27;
 export const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑ';
 
@@ -29,6 +41,10 @@ export interface Crucigrama {
   /** Por casilla: letra escrita por el jugador o cadena vacía. */
   entradas: string[];
   terminado?: boolean;
+  /** Tiempo activo de juego, en milisegundos (ver reloj.ts). */
+  tiempo?: number;
+  /** Solo si se eligió contrarreloj al crearla. */
+  contrarreloj?: Contrarreloj;
 }
 
 export interface PeticionGenerar {
@@ -89,6 +105,10 @@ export interface Sopa {
   /** Índices (en `palabras`) de las encontradas, en el orden en que se hallaron. */
   halladas: number[];
   terminado?: boolean;
+  /** Tiempo activo de juego, en milisegundos (ver reloj.ts). */
+  tiempo?: number;
+  /** Solo si se eligió contrarreloj al crearla. */
+  contrarreloj?: Contrarreloj;
 }
 
 export interface PeticionSopa {
@@ -132,6 +152,10 @@ export interface Damero {
   /** Por letra del texto: lo escrito por el jugador o cadena vacía. */
   entradas: string[];
   terminado?: boolean;
+  /** Tiempo activo de juego, en milisegundos (ver reloj.ts). */
+  tiempo?: number;
+  /** Solo si se eligió contrarreloj al crearla. */
+  contrarreloj?: Contrarreloj;
 }
 
 export interface PeticionDamero {
@@ -144,3 +168,23 @@ export interface PeticionDamero {
 export type RespuestaDamero =
   | { ok: true; damero: Pick<Damero, 'patron' | 'palabras' | 'dadas'> }
   | { ok: false; error: string };
+
+// ---------- Sudokus ----------
+export interface Sudoku {
+  id: string;
+  creado: number;
+  titulo?: string;
+  nivel: Nivel;
+  /** 81 casillas, fila a fila: el número dado o 0 si está vacía. */
+  pistas: number[];
+  solucion: number[];
+  /** Lo escrito por el jugador (0 = nada); en las casillas dadas, el número dado. */
+  entradas: number[];
+  /** Notas del jugador por casilla: bit d (1-9) si anotó el número d. */
+  notas: number[];
+  terminado?: boolean;
+  /** Tiempo activo de juego, en milisegundos (ver reloj.ts). */
+  tiempo?: number;
+  /** Solo si se eligió contrarreloj al crearla. */
+  contrarreloj?: Contrarreloj;
+}

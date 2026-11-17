@@ -1,5 +1,5 @@
-// Menú de entrada: elegir entre crucigramas y sopas de letras.
-import { listar, listarDameros, listarSopas } from './almacen';
+// Menú de entrada: elegir el pasatiempo.
+import { listar, listarDameros, listarSopas, listarSudokus } from './almacen';
 import { mostrarCreditos } from './creditos';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', texto = '') => {
@@ -9,7 +9,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', texto = '
   return e;
 };
 
-export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; sopas: () => void; dameros: () => void }) {
+export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; sopas: () => void; dameros: () => void; sudokus: () => void }) {
   app.replaceChildren();
   const vista = el('main', 'inicio menu');
   vista.append(el('h1', '', 'CruciGramix'));
@@ -25,6 +25,7 @@ export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; so
     entrada('Crucigramas', 'Componer, resolver y la colección', listar().filter((r) => !r.terminado).length, nav.crucigramas),
     entrada('Sopas de letras', 'Componer y resolver rodeando las palabras', listarSopas().filter((r) => !r.terminado).length, nav.sopas),
     entrada('Dameros', 'Un texto escondido que se descubre con definiciones', listarDameros().filter((r) => !r.terminado).length, nav.dameros),
+    entrada('Sudokus', 'Tres niveles, siempre resolubles razonando', listarSudokus().filter((r) => !r.terminado).length, nav.sudokus),
   );
   const pie = el('p', 'pie', 'Palabras y definiciones basadas en el Wikcionario en español (CC BY-SA 4.0). ');
   const creditos = el('button', 'pie-enlace', 'Créditos y licencias');
