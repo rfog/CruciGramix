@@ -311,8 +311,8 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--marca); outl
 }
 .sk-barra { flex: none; display: flex; gap: 8px; justify-content: center; padding: 8px 6px 4px; }
 .sk-modo {
-  min-width: 112px; height: 40px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta);
-  font-weight: 600; color: var(--marca); padding: 0 16px;
+  min-width: 96px; height: 40px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta);
+  font-weight: 600; color: var(--marca); padding: 0 12px;
 }
 .sk-modo[aria-pressed='true'] { background: var(--marca); color: var(--sobre-marca); border-color: var(--marca); }
 .sk-teclado { flex: none; display: flex; gap: 4px; justify-content: center; padding: 4px 4px 8px; }

@@ -182,6 +182,8 @@ export interface Sudoku {
   entradas: number[];
   /** Notas del jugador por casilla: bit d (1-9) si anotó el número d. */
   notas: number[];
+  /** Candidatos automáticos: las notas se rellenan y se mantienen al poner y quitar números. */
+  notasAuto?: boolean;
   terminado?: boolean;
   /** Tiempo activo de juego, en milisegundos (ver reloj.ts). */
   tiempo?: number;

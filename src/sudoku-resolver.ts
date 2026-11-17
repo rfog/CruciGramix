@@ -3,6 +3,7 @@
 // - Al tocar una casilla se resaltan su fila, su columna, su caja y los números iguales.
 // - En modo notas, los números se apuntan pequeños como candidatos; al escribir un número de
 //   verdad, se quita de las notas de sus vecinas.
+// - «Candidatos» rellena las notas con los números posibles y las mantiene al día al poner y quitar.
 // - Los números repetidos en una fila, columna o caja se marcan en rojo (sin mirar la solución);
 //   «Comprobar» sí compara con la solución.
 import { guardarSudoku } from './almacen';
@@ -71,9 +72,12 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
   const btnNotas = el('button', 'sk-modo', 'Notas');
   btnNotas.setAttribute('aria-pressed', 'false');
   btnNotas.onclick = () => { modoNotas = !modoNotas; pintar(); };
+  const btnAuto = el('button', 'sk-modo', 'Candidatos');
+  btnAuto.title = 'Apunta en cada casilla vacía los números posibles y los mantiene al día';
+  btnAuto.onclick = () => alternarAuto();
   const btnBorrar = el('button', 'sk-modo', 'Borrar');
   btnBorrar.onclick = () => borrar();
-  barra.append(btnNotas, btnBorrar);
+  barra.append(btnNotas, btnAuto, btnBorrar);
 
   const teclado = el('div', 'sk-teclado');
   const teclas: HTMLButtonElement[] = [];
@@ -137,6 +141,7 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
     });
     btnNotas.setAttribute('aria-pressed', String(modoNotas));
     btnNotas.textContent = modoNotas ? 'Notas: sí' : 'Notas: no';
+    btnAuto.setAttribute('aria-pressed', String(!!s.notasAuto));
     teclado.classList.toggle('notas', modoNotas);
   }
 
@@ -203,10 +208,46 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
   }
   function borrar() {
     if (dada[activa] || (!s.entradas[activa] && !s.notas[activa])) return;
-    anotar([activa]);
-    if (s.entradas[activa]) s.entradas[activa] = 0; else s.notas[activa] = 0;
+    const d = s.entradas[activa];
+    if (d && s.notasAuto) {
+      // Con candidatos automáticos, quitar un número lo devuelve a las notas de las vecinas
+      // donde vuelva a ser posible, y la casilla recupera sus candidatos.
+      const vecinas = [];
+      for (let j = 0; j < 81; j++) if (j !== activa && ve(j, activa) && !s.entradas[j]) vecinas.push(j);
+      anotar([activa, ...vecinas]);
+      s.entradas[activa] = 0;
+      s.notas[activa] = candidatos(activa);
+      for (const j of vecinas) if (candidatos(j) & bit(d)) s.notas[j] |= bit(d);
+    } else {
+      anotar([activa]);
+      if (d) s.entradas[activa] = 0; else s.notas[activa] = 0;
+    }
     mal.delete(activa);
     s.terminado = false;
+    guardarSudoku(s);
+    pintar();
+  }
+  /** Números posibles en la casilla según lo que hay escrito en su fila, columna y caja. */
+  function candidatos(i: number): number {
+    let m = 0x3fe;
+    for (let j = 0; j < 81; j++) if (j !== i && ve(i, j) && s.entradas[j]) m &= ~bit(s.entradas[j]);
+    return m;
+  }
+  function rellenarNotas() {
+    const vacias = s.entradas.map((_, i) => i).filter((i) => !s.entradas[i]);
+    anotar(vacias);
+    for (const i of vacias) s.notas[i] = candidatos(i);
+  }
+  function alternarAuto() {
+    s.notasAuto = !s.notasAuto;
+    if (s.notasAuto) {
+      rellenarNotas();
+      avisar('Candidatos automáticos activados');
+    } else {
+      const con = s.notas.map((_, i) => i).filter((i) => s.notas[i]);
+      anotar(con);
+      for (const i of con) s.notas[i] = 0;
+    }
     guardarSudoku(s);
     pintar();
   }
@@ -238,16 +279,7 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
       avisar(mal.size ? `${mal.size} ${mal.size === 1 ? 'número incorrecto' : 'números incorrectos'}` : 'Todo lo escrito es correcto');
     });
     accion('Revelar esta casilla', () => { if (!dada[activa]) poner(s.solucion[activa], true); });
-    accion('Rellenar todas las notas', () => {
-      const vacias = s.entradas.map((_, i) => i).filter((i) => !s.entradas[i]);
-      anotar(vacias);
-      for (const i of vacias) {
-        let m = 0x3fe;
-        for (let j = 0; j < 81; j++) if (j !== i && ve(i, j) && s.entradas[j]) m &= ~bit(s.entradas[j]);
-        s.notas[i] = m;
-      }
-      guardarSudoku(s); pintar();
-    });
+    accion('Rellenar todas las notas', () => { rellenarNotas(); guardarSudoku(s); pintar(); });
     accion('Borrar todas las notas', () => {
       const con = s.notas.map((_, i) => i).filter((i) => s.notas[i]);
       anotar(con);
@@ -257,6 +289,7 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
     accion('Empezar de nuevo', () => {
       if (!confirm('¿Borrar todo lo escrito y las notas?')) return;
       s.entradas = s.pistas.slice(); s.notas = new Array(81).fill(0); s.terminado = false;
+      if (s.notasAuto) for (let i = 0; i < 81; i++) if (!s.entradas[i]) s.notas[i] = candidatos(i);
       historial.length = 0; btnDeshacer.disabled = true; mal.clear();
       reloj.reiniciar(); guardarSudoku(s); pintar();
     });
