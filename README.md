@@ -6,7 +6,7 @@ Crucigramas, sopas de letras, dameros y sudokus en español, compuestos al momen
 - **Colección**: crucigramas grandes compuestos con calma en un ordenador y servidos con la app.
 - **Sopas de letras** y **dameros** (un texto escondido que se descubre resolviendo definiciones; los textos son citas de Wikiquote).
 - **Sudokus** en tres niveles. La dificultad se mide por las técnicas que pide resolverlos razonando, no por el número de pistas; todos tienen solución única y ninguno obliga a probar a ciegas.
-- **Tiempo** de cada partida y, si se elige al crearla, **contrarreloj**: cada palabra (o fila, columna o caja del sudoku) completada da tiempo extra, y si se acaba se puede seguir.
+- **Tiempo** de cada partida y, si se elige al crearla, **contrarreloj**: cada palabra (o fila, columna o caja del sudoku) completada da tiempo extra, y si se acaba se puede seguir y recuperarlo: cuenta cómo se termina.
 - Exportación a **PDF** de cualquier pasatiempo, con la solución aparte si se quiere.
 - Todo se guarda en el navegador: no hay cuentas ni servidor que guarde nada.
 

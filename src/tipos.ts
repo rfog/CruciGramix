@@ -7,7 +7,7 @@ export interface Contrarreloj {
   limite: number;
   /** Palabras que ya dieron tiempo, para no premiarlas dos veces si se borran y se reescriben. */
   premiadas: number[];
-  /** Se acabó el tiempo (aunque se siga jugando). */
+  /** Ahora mismo está en negativo; al terminar, si acabó fuera de tiempo. */
   agotado?: boolean;
   /** Tiempo inicial en ms, si no es el del tipo de pasatiempo (sudoku: según el nivel). */
   inicial?: number;

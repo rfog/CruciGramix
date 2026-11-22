@@ -58,7 +58,7 @@ export function mostrarResolver(app: HTMLElement, c: Crucigrama, nav: { volver: 
   btnDeshacer.disabled = true;
   const reloj = crearReloj(c, 'crucigrama', {
     guardar: () => guardar(c),
-    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: el reloj cuenta lo que pases.', 5000),
+    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: lo que completes sigue sumando.', 5000),
   });
   cabecera.append(atras, titulo, reloj.elemento, btnDeshacer, btnMenu);
 

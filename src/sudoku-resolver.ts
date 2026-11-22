@@ -50,7 +50,7 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
   btnMenu.setAttribute('aria-label', 'Opciones');
   const reloj = crearReloj(s, 'sudoku', {
     guardar: () => guardarSudoku(s),
-    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: el reloj cuenta lo que pases.', 5000),
+    alAgotarse: () => avisar('Se acabó el tiempo. Puedes seguir: lo que completes sigue sumando.', 5000),
   });
   cabecera.append(atras, titulo, reloj.elemento, btnDeshacer, btnMenu);
 

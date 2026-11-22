@@ -7,7 +7,8 @@
 //
 // Con contrarreloj (se elige al crear la partida) se empieza con un tiempo y cada palabra
 // completada por uno mismo (no las reveladas) suma unos segundos según su longitud. Si se acaba,
-// se avisa y se puede seguir jugando: el reloj pasa a contar en rojo el tiempo de más.
+// se avisa y se puede seguir jugando: el reloj cuenta en rojo el tiempo de más, y lo que se
+// complete sigue sumando, así que se puede volver a positivo. Cuenta cómo se termina.
 
 import type { Contrarreloj } from './tipos';
 
@@ -15,16 +16,16 @@ export type TipoReloj = 'crucigrama' | 'sopa' | 'damero' | 'sudoku';
 
 /** Tiempo inicial y premio por letra de cada palabra completada, en segundos. */
 export const CONTRARRELOJ: Record<TipoReloj, { inicial: number; porLetra: number }> = {
-  crucigrama: { inicial: 240, porLetra: 5 },
-  sopa: { inicial: 45, porLetra: 4 },
-  damero: { inicial: 180, porLetra: 6 },
+  crucigrama: { inicial: 120, porLetra: 5 },
+  sopa: { inicial: 23, porLetra: 4 },
+  damero: { inicial: 90, porLetra: 6 },
   // En el sudoku, la «palabra» es cada fila, columna o caja completa (9 casillas): 18 s.
   // El tiempo inicial depende del nivel (ver SUDOKU_INICIAL).
-  sudoku: { inicial: 600, porLetra: 2 },
+  sudoku: { inicial: 300, porLetra: 2 },
 };
 
 /** Tiempo inicial del sudoku según el nivel, en segundos. */
-export const SUDOKU_INICIAL = { facil: 360, medio: 600, dificil: 960 };
+export const SUDOKU_INICIAL = { facil: 180, medio: 300, dificil: 480 };
 
 /** `inicial` (en segundos) sustituye al tiempo inicial del tipo; se guarda para «Empezar de nuevo». */
 export function nuevoContrarreloj(tipo: TipoReloj, inicial?: number): Contrarreloj {
@@ -75,7 +76,7 @@ export function casillaContrarreloj(tipo: TipoReloj, textoAyuda?: string): { ele
   texto.append('Contrarreloj');
   const ayuda = document.createElement('small');
   ayuda.className = 'casilla-ayuda';
-  ayuda.textContent = textoAyuda ?? `Empiezas con ${formatoTiempo(inicial * 1000)} y cada palabra que completes suma ${porLetra} s por letra. Si se acaba, puedes seguir.`;
+  ayuda.textContent = textoAyuda ?? `Empiezas con ${formatoTiempo(inicial * 1000)} y cada palabra que completes suma ${porLetra} s por letra. Si se acaba, puedes seguir y recuperarlo.`;
   texto.append(ayuda);
   etiqueta.append(marca, texto);
   return { elemento: etiqueta, marcada: () => marca.checked };
@@ -129,6 +130,8 @@ export function crearReloj(
         acumular();
         op.guardar();
         window.setTimeout(() => op.alAgotarse?.(), 0); // la pantalla puede no estar montada aún
+      } else if (queda > 0 && cr.agotado) {
+        cr.agotado = false; // lo ganado después del 0 lo ha devuelto a positivo
       }
       elemento.hidden = false;
       elemento.textContent = cr.agotado ? `+${formatoTiempo(t - cr.limite)}` : formatoTiempo(queda + 999); // redondeo hacia arriba
@@ -177,7 +180,7 @@ export function crearReloj(
     sincronizar,
     texto: () => formatoTiempo(total()),
     premiar(k, letras) {
-      if (!cr || cr.agotado || cr.premiadas.includes(k)) return 0;
+      if (!cr || cr.premiadas.includes(k)) return 0; // también en negativo: puede volver a positivo
       cr.premiadas.push(k);
       const s = letras * CONTRARRELOJ[tipo].porLetra;
       cr.limite += s * 1000;

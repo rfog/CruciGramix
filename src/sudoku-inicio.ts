@@ -56,7 +56,7 @@ export function mostrarSudokus(app: HTMLElement, nav: { volver: () => void; abri
   const { facil, medio, dificil } = SUDOKU_INICIAL;
   const contrarreloj = casillaContrarreloj('sudoku',
     `Empiezas con ${formatoTiempo(facil * 1000)}, ${formatoTiempo(medio * 1000)} o ${formatoTiempo(dificil * 1000)} según la dificultad, ` +
-    'y cada fila, columna o caja que completes suma 18 s. Si se acaba, puedes seguir.');
+    'y cada fila, columna o caja que completes suma 18 s. Si se acaba, puedes seguir y recuperarlo.');
 
   const componer = el('button', 'principal', 'Componer');
   const estado = el('p', 'estado');
