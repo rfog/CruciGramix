@@ -109,8 +109,48 @@ node tools/coleccion.mjs --tamano 12x12 --modo barras --cantidad 6 --tiempo 60
 - Se componen varios a la vez, uno por hilo lógico menos dos (`--hilos N` para cambiarlo).
   Con 14 a la vez cada uno tiene medio núcleo: una tanda de 14 tarda lo mismo que uno solo.
 - Se puede cortar con Ctrl+C: los terminados quedan guardados.
-- Para empezar la colección de cero, borra la carpeta `public/coleccion`. Ojo: los resueltos se
-  apuntan en cada dispositivo por número, así que una colección nueva heredaría esas marcas.
+- No conviene empezar la colección de cero (borrar `public/coleccion`): los resueltos se apuntan
+  por número, en cada dispositivo y en el servicio compartido del NAS, así que una colección
+  nueva heredaría esas marcas. Mejor ir añadiendo.
+
+## 7 bis. Colección de sumsudokus
+
+Los sumsudokus (killer) solo existen como colección: se componen aquí y se añaden a
+`public/sumas/indice.json`, todos en ese fichero. Los sudokus normales no hacen falta: se
+componen en el propio dispositivo. Es independiente de los pasos anteriores (no usa el léxico).
+
+```powershell
+node tools/coleccion-sumas.mjs --facil 20 --medio 20
+```
+
+- Se indica cuántos de cada nivel; se puede pedir solo uno (`--medio 30`).
+- Tarda un par de segundos: cada uno lleva milisegundos.
+- Cada uno se comprueba antes de guardarlo (que se resuelve razonando en su nivel, con solución
+  única) y no se repite ninguno de los que ya hay. La numeración sigue a la existente.
+- Fácil: jaulas pequeñas y algún número puesto. Medio: jaulas de hasta 5 casillas, ningún número
+  puesto, y pide la regla del 45.
+- Como en los crucigramas, mejor no empezar de cero: los resueltos se apuntan por número.
+
+Para probar el generador (comprueba la solución única con una vuelta atrás aparte y mide):
+
+```powershell
+node tools/sumas.mjs --cantidad 20 --ver
+```
+
+Después, publicar en el NAS (paso 10), confirmar en git y, si se quiere, en el repositorio
+público (paso 11):
+
+```powershell
+git add public/sumas public/coleccion
+```
+
+```powershell
+git commit -m "Colección: más sumsudokus"
+```
+
+```powershell
+git push origin main
+```
 
 ## 8. Citas de Wikiquote (dameros)
 
@@ -154,9 +194,12 @@ npm run paquete
 
 ## 10. Publicar en el NAS (Docker)
 
-Compila y copia la app (con los datos y la colección) a la carpeta del contenedor de nginx. No
-hace falta reiniciarlo salvo si cambian `nginx.conf` o el certificado (el guion avisa). El
-destino y el certificado se leen de `deploy/nas/local.psd1`; detalles en
+Compila y copia la app (con los datos y las colecciones de crucigramas y sumsudokus) a la
+carpeta del proyecto de Docker, junto con el servicio de resueltos compartidos (`api/`). Para
+colecciones nuevas o cambios en la app no hace falta tocar nada en el NAS. Solo si cambian
+`nginx.conf`, el certificado, `compose.yaml` o el servicio (el guion avisa) hay que volver a
+crear el proyecto en Container Manager (Acción › Limpiar y Acción › Crear). El destino y el
+certificado se leen de `deploy/nas/local.psd1`; detalles en
 [despliegue-docker.md](despliegue-docker.md).
 
 ```powershell
@@ -187,6 +230,7 @@ npm run datos
 curl.exe -L --create-dirs -z data/wikiquote/eswikiquote.xml.bz2 -o data/wikiquote/eswikiquote.xml.bz2 https://dumps.wikimedia.org/eswikiquote/latest/eswikiquote-latest-pages-articles.xml.bz2
 & "C:\Program Files\Git\mingw64\bin\bzip2.exe" -dkf data/wikiquote/eswikiquote.xml.bz2
 node tools/extraer-citas.mjs
+node tools/coleccion-sumas.mjs --facil 20 --medio 20
 npm run build
 npm run paquete
 .\publish-nas.ps1 -NoBuild
