@@ -3,18 +3,16 @@ import type { Crucigrama, Damero, Sopa, Sudoku } from './tipos';
 import { tiempoResumen } from './reloj';
 import type { TiempoResumen } from './reloj';
 import { NEGRO } from './tipos';
+import { anotarResuelto, resueltos } from './compartido';
 
 const PREFIJO = 'crucigramix.c.';
 const INDICE = 'crucigramix.indice';
-const RESUELTOS = 'crucigramix.coleccion.resueltos';
 /** Las partidas de la colección se guardan con este prefijo delante del id de la colección. */
 export const PREFIJO_COLECCION = 'col-';
 
-/** Ids (de la colección) de los crucigramas de la colección resueltos en este dispositivo.
- * Se guardan aparte para no perderlos si se borra la partida. */
-export function resueltosColeccion(): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(RESUELTOS) ?? '[]')); } catch { return new Set(); }
-}
+/** Ids (de la colección) de los crucigramas de la colección resueltos, aquí o en otro dispositivo
+ * (ver compartido.ts). Se guardan aparte para no perderlos si se borra la partida. */
+export const resueltosColeccion = () => resueltos('crucigramas');
 
 export interface Resumen extends TiempoResumen {
   id: string;
@@ -52,11 +50,7 @@ export function guardar(c: Crucigrama): void {
   try {
     localStorage.setItem(PREFIJO + c.id, JSON.stringify(c));
     localStorage.setItem(INDICE, JSON.stringify([resumen, ...leerIndice().filter((r) => r.id !== c.id)]));
-    if (c.terminado && c.id.startsWith(PREFIJO_COLECCION)) {
-      const r = resueltosColeccion();
-      r.add(c.id.slice(PREFIJO_COLECCION.length));
-      localStorage.setItem(RESUELTOS, JSON.stringify([...r]));
-    }
+    if (c.terminado && c.id.startsWith(PREFIJO_COLECCION)) anotarResuelto('crucigramas', c.id.slice(PREFIJO_COLECCION.length));
   } catch { /* almacenamiento lleno o bloqueado: la partida sigue en memoria */ }
 }
 
@@ -180,6 +174,8 @@ export function anotarTextosUsados(usados: Set<string>): void {
 const PREFIJO_SUDOKU = 'crucigramix.k.';
 const INDICE_SUDOKUS = 'crucigramix.sudokus';
 export const ID_SUDOKU = 'sudoku-';
+/** Los sumsudokus de la colección se guardan como sudokus con este prefijo delante de su id. */
+export const ID_SUMAS = 'sumas-';
 
 export interface ResumenSudoku extends TiempoResumen {
   id: string;
@@ -194,8 +190,9 @@ function leerIndiceSudokus(): ResumenSudoku[] {
   try { return JSON.parse(localStorage.getItem(INDICE_SUDOKUS) ?? '[]'); } catch { return []; }
 }
 
-export function listarSudokus(): ResumenSudoku[] {
-  return leerIndiceSudokus().sort((a, b) => b.creado - a.creado);
+/** Los sudokus, o con `sumas` los sumsudokus empezados. */
+export function listarSudokus(sumas = false): ResumenSudoku[] {
+  return leerIndiceSudokus().filter((r) => r.id.startsWith(ID_SUMAS) === sumas).sort((a, b) => b.creado - a.creado);
 }
 
 export function cargarSudoku(id: string): Sudoku | null {
@@ -215,6 +212,7 @@ export function guardarSudoku(s: Sudoku): void {
   try {
     localStorage.setItem(PREFIJO_SUDOKU + s.id, JSON.stringify(s));
     localStorage.setItem(INDICE_SUDOKUS, JSON.stringify([resumen, ...leerIndiceSudokus().filter((r) => r.id !== s.id)]));
+    if (s.terminado && s.id.startsWith(ID_SUMAS)) anotarResuelto('sumas', s.id.slice(ID_SUMAS.length));
   } catch { /* almacenamiento lleno o bloqueado: la partida sigue en memoria */ }
 }
 

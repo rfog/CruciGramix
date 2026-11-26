@@ -3,7 +3,8 @@ import { mostrarMenu } from './menu';
 import { mostrarInicio } from './inicio';
 import { mostrarResolver } from './resolver';
 import { mostrarEditor } from './editor';
-import { cargar, cargarDamero, cargarSopa, cargarSudoku, ID_DAMERO, ID_SOPA, ID_SUDOKU, PREFIJO_COLECCION } from './almacen';
+import { cargar, cargarDamero, cargarSopa, cargarSudoku, ID_DAMERO, ID_SOPA, ID_SUDOKU, ID_SUMAS, PREFIJO_COLECCION } from './almacen';
+import { mostrarSumas } from './sumas-inicio';
 import { mostrarSudokus } from './sudoku-inicio';
 import { mostrarSudoku } from './sudoku-resolver';
 import { mostrarColeccion } from './coleccion';
@@ -16,7 +17,7 @@ const app = document.getElementById('app')!;
 
 function irMenu() {
   history.replaceState(null, '', '#');
-  mostrarMenu(app, { crucigramas: irInicio, sopas: irSopas, dameros: irDameros, sudokus: irSudokus });
+  mostrarMenu(app, { crucigramas: irInicio, sopas: irSopas, dameros: irDameros, sudokus: irSudokus, sumas: irSumas });
 }
 
 function irInicio() {
@@ -75,9 +76,15 @@ function irSudokus() {
 
 function irSudoku(id: string) {
   const s = cargarSudoku(id);
-  if (!s) return irSudokus();
+  if (!s) return id.startsWith(ID_SUMAS) ? irSumas() : irSudokus();
   history.replaceState(null, '', '#' + id);
-  mostrarSudoku(app, s, { volver: irSudokus });
+  // Los sumsudokus vuelven a su colección.
+  mostrarSudoku(app, s, { volver: id.startsWith(ID_SUMAS) ? irSumas : irSudokus });
+}
+
+function irSumas() {
+  history.replaceState(null, '', '#sumas');
+  mostrarSumas(app, { volver: irMenu, abrir: irSudoku });
 }
 
 // Al recargar se vuelve a la pantalla (o al pasatiempo) que estaba abierta.
@@ -88,7 +95,8 @@ else if (inicial === 'coleccion') irColeccion();
 else if (inicial === 'sopas') irSopas();
 else if (inicial === 'dameros') irDameros();
 else if (inicial === 'sudokus') irSudokus();
-else if (inicial.startsWith(ID_SUDOKU)) irSudoku(inicial);
+else if (inicial === 'sumas') irSumas();
+else if (inicial.startsWith(ID_SUDOKU) || inicial.startsWith(ID_SUMAS)) irSudoku(inicial);
 else if (inicial.startsWith(ID_SOPA)) irSopa(inicial);
 else if (inicial.startsWith(ID_DAMERO)) irDamero(inicial);
 else irResolver(inicial);

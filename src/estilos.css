@@ -12,6 +12,7 @@
   --mal: #c0392b;
   --tecla: #ffffff;
   --borde: #d6d1c4;
+  --sobre-activa: #1b1f24;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -302,6 +303,12 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--marca); outl
 .sk-c.zona-activa { background: var(--palabra); }
 .sk-c.igual { background: color-mix(in srgb, var(--activa) 45%, var(--casilla)); }
 .sk-c.activa { background: var(--activa); }
+/* Sobre el ámbar de la casilla activa o elegida, texto oscuro: el gris de las notas y el azul
+   de los números no se leían, sobre todo en modo oscuro. */
+.sk-c.activa, .sk-c.sel { color: var(--sobre-activa); }
+.sk-c.activa .sk-notas span, .sk-c.sel .sk-notas span, .sk-c.activa .sk-suma, .sk-c.sel .sk-suma { color: var(--sobre-activa); }
+.sk-c.activa.repetida, .sk-c.activa.mal { color: #9b1c10; }
+.sk-c.igual .sk-notas span { color: var(--tinta); }
 .sk-c.repetida, .sk-c.mal { color: var(--mal); }
 .sk-c.repetida::after { content: ''; position: absolute; inset: 2px; border: 2px solid var(--mal); border-radius: 4px; opacity: 0.55; }
 .sk-notas { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; height: 100%; padding: 1px; }
@@ -315,13 +322,62 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--marca); outl
   font-weight: 600; color: var(--marca); padding: 0 12px;
 }
 .sk-modo[aria-pressed='true'] { background: var(--marca); color: var(--sobre-marca); border-color: var(--marca); }
-.sk-teclado { flex: none; display: flex; gap: 4px; justify-content: center; padding: 4px 4px 8px; }
+.sk-teclado {
+  flex: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+  width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 8px 10px;
+}
 .sk-tecla {
-  flex: 1 1 0; max-width: 58px; height: 56px; border-radius: 8px; background: var(--tecla); border: 1px solid var(--borde);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  height: clamp(52px, 8vh, 68px); border-radius: 10px; background: var(--tecla); border: 1px solid var(--borde);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0;
 }
 .sk-tecla:active { background: var(--palabra); }
-.sk-num { font-size: 1.45rem; font-weight: 600; color: var(--marca); line-height: 1; }
-.sk-quedan { font-size: 0.68rem; color: var(--tenue); min-height: 0.8rem; }
-.sk-teclado.notas .sk-num { font-size: 1rem; color: var(--tenue); }
-.sk-tecla.completo { opacity: 0.35; }
+.sk-num { font-size: clamp(1.7rem, 4.5vh, 2.3rem); font-weight: 500; color: var(--marca); line-height: 1; }
+.sk-teclado.notas .sk-num { font-size: clamp(1.1rem, 3vh, 1.5rem); color: var(--tenue); }
+.sk-tecla.completo { opacity: 0.3; }
+/* Teclas de Notas, Borrar, Candidatos y Σ; la de Notas y la de Candidatos se marcan activas. */
+.sk-especial { color: var(--marca); }
+.sk-mini { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; line-height: 1; }
+.sk-icono { font-size: 1.5rem; line-height: 1; }
+.sk-especial[aria-pressed='true'], .sk-auto[aria-pressed='true'] { background: var(--marca); color: var(--sobre-marca); border-color: var(--marca); }
+.sk-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--marca); border-radius: 8px; }
+.sk-auto .sk-mini { font-size: 0.58rem; }
+.sk-auto .sk-icono { font-size: 1.05rem; }
+
+/* Sumsudoku: jaulas con línea discontinua (metida un poco en los lados que dan fuera de la
+   jaula y hasta el borde en los que siguen dentro) y la suma en la esquina. */
+.sk-v { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; position: relative; }
+.sk-jaula {
+  position: absolute; inset: -1px; pointer-events: none; z-index: 2;
+  --raya: 1.5px dashed color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+.sk-jaula.t { top: 3px; border-top: var(--raya); }
+.sk-jaula.b { bottom: 3px; border-bottom: var(--raya); }
+.sk-jaula.l { left: 3px; border-left: var(--raya); }
+.sk-jaula.r { right: 3px; border-right: var(--raya); }
+.sk-suma {
+  position: absolute; top: 1px; left: 2px; z-index: 3; pointer-events: none; padding: 0 1px;
+  font-size: calc(var(--lado) * 0.25); line-height: 1; font-weight: 700; color: var(--tinta);
+  background: inherit; border-radius: 2px;
+}
+.sk-c.activa .sk-suma, .sk-c.zona-activa .sk-suma, .sk-c.igual .sk-suma { background: transparent; }
+.sk-suma.mal { color: var(--sobre-marca); background: var(--mal); }
+.sumas .sk-c { font-size: calc(var(--lado) * 0.55); }
+/* Las notas dejan sitio arriba para la suma. */
+.sumas .sk-notas { padding: calc(var(--lado) * 0.22) 4px 3px; }
+.sumas .sk-notas span { font-size: calc(var(--lado) * 0.22); }
+
+/* Sumsudoku: varias casillas elegidas deslizando el dedo y sus combinaciones. */
+.sk-tablero.sumas { touch-action: none; }
+.sk-c.sel { background: color-mix(in srgb, var(--activa) 70%, var(--casilla)); }
+.sk-combos { flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; overflow-y: auto; max-height: 45vh; }
+.sk-combos[hidden], .sk-barra[hidden], .sk-teclado[hidden] { display: none; }
+.sk-combos-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sk-combos-titulo { flex: 1; font-weight: 700; color: var(--tinta); }
+.sk-combos .sk-modo { min-width: 0; height: 34px; }
+.sk-combos-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-combo {
+  min-width: 56px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--borde);
+  background: var(--tecla); color: var(--marca); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.05em;
+}
+.sk-combo[aria-pressed='true'] { color: var(--tenue); text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.55; background: transparent; }
+.sk-combos-ayuda { margin: 0; color: var(--tenue); font-size: 0.85rem; line-height: 1.3; }

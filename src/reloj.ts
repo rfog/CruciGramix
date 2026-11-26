@@ -26,6 +26,8 @@ export const CONTRARRELOJ: Record<TipoReloj, { inicial: number; porLetra: number
 
 /** Tiempo inicial del sudoku según el nivel, en segundos. */
 export const SUDOKU_INICIAL = { facil: 180, medio: 300, dificil: 480 };
+/** Ídem en los sumsudokus, que llevan más cuentas. */
+export const SUMAS_INICIAL = { facil: 300, medio: 480 };
 
 /** `inicial` (en segundos) sustituye al tiempo inicial del tipo; se guarda para «Empezar de nuevo». */
 export function nuevoContrarreloj(tipo: TipoReloj, inicial?: number): Contrarreloj {

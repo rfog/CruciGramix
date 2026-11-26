@@ -21,10 +21,13 @@ El navegador solo deja instalar la app (PWA) y jugar sin conexión cuando se sir
 
 | Qué | Para qué |
 |---|---|
-| `compose.yaml` | Definición del contenedor (de `deploy/nas/`) |
+| `compose.yaml` | Definición de los contenedores (de `deploy/nas/`) |
 | `nginx.conf` | Configuración de nginx (de `deploy/nas/`) |
-| `web/` | La app compilada, con `datos/` y `coleccion/`. En el destino se replica tal cual: lo que se borre aquí se borra allí |
+| `web/` | La app compilada, con `datos/`, `coleccion/` y `sumas/`. En el destino se replica tal cual: lo que se borre aquí se borra allí |
 | `certs/` | `crucigramix.crt` y `crucigramix.key`, en PEM |
+| `api/` | El servicio de resueltos compartidos (`servidor.mjs`, de `deploy/nas/api/`) |
+
+En el destino, el guion crea además `estado/` si no existe, para los resueltos compartidos (`resueltos.json`), y no la vuelve a tocar. Container Manager de Synology no crea las carpetas de los volúmenes y sin ella el contenedor `crucigramix-api` no arranca («Bind mount failed»); si preparas la carpeta a mano, créala tú.
 
 Opciones:
 
@@ -50,6 +53,8 @@ npm run build
 mkdir -p dist-nas/certs
 cp -r dist dist-nas/web
 cp deploy/nas/compose.yaml deploy/nas/nginx.conf dist-nas/
+cp -r deploy/nas/api dist-nas/api
+mkdir -p dist-nas/estado
 openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=CruciGramix \
   -addext "subjectAltName=DNS:mi-nas,IP:192.168.1.10,DNS:localhost,IP:127.0.0.1" \
   -keyout dist-nas/certs/crucigramix.key -out dist-nas/certs/crucigramix.crt
@@ -57,7 +62,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=CruciGramix \
 
 y copiar el contenido de `dist-nas/` a la carpeta del proyecto.
 
-## 2. Arrancar el contenedor
+## 2. Arrancar los contenedores
+
+Son dos: `crucigramix` (nginx, sirve la app) y `crucigramix-api` (Node, guarda los resueltos compartidos; nginx le pasa `/api/`). Ninguno necesita construir imagen.
 
 - **Con Docker en la línea de órdenes**, dentro de la carpeta: `docker compose up -d`.
 - **En un Synology**: Container Manager › Proyecto › Crear, con la ruta de la carpeta y «usar el compose.yaml existente».
@@ -70,12 +77,13 @@ Para probarlo en el propio PC con Docker Desktop: `.\publish-nas.ps1`, después 
 ## Actualizar
 
 - **La app o la colección**: volver a ejecutar el guion (o copiar `web/` de nuevo). No hace falta reiniciar: nginx sirve los ficheros nuevos al momento, y los dispositivos los recogen la siguiente vez que abran la app (la página y el índice de la colección se piden a la red primero).
-- **`nginx.conf` o el certificado**: lo mismo y reiniciar el contenedor, porque nginx los lee al arrancar. El guion avisa cuando han cambiado.
+- **`nginx.conf`, el certificado, `compose.yaml` o el servicio (`api/`)**: lo mismo y volver a desplegar el proyecto (`docker compose up -d`, o «Construir» en Container Manager) o reiniciar los contenedores. El guion avisa cuando han cambiado. La primera vez tras añadir el servicio hay que volver a desplegar, para que se cree `crucigramix-api`.
 - Un certificado de 825 días es el máximo que aceptan iOS y macOS; antes de que caduque hay que renovarlo y reiniciar.
 
 ## Lo que hay que saber
 
-- Las partidas y los resueltos se guardan en cada navegador, por dirección: lo jugado en `http://localhost:5183` (el servidor de desarrollo) no aparece en el contenedor, ni lo de `https://mi-nas:5543` en `https://192.168.1.10:5543`. Conviene usar siempre la misma dirección en cada dispositivo.
+- **Resueltos compartidos**: los crucigramas y sumsudokus de las colecciones que se terminan se envían a `crucigramix-api`, y al abrir la colección cada dispositivo recibe los de los demás; así lo resuelto en uno sale resuelto en todos. Es una sola lista para toda la casa, sin usuarios. Sin conexión se apuntan y se envían la próxima vez. Cada dispositivo envía todos los suyos al sincronizar, así que borrar `estado/resueltos.json` no lo vacía: se vuelve a llenar con lo que tenga cada uno. Sin el docker (alojamiento estático) todo sigue funcionando, cada dispositivo con lo suyo.
+- Las partidas se guardan en cada navegador, por dirección: lo jugado en `http://localhost:5183` (el servidor de desarrollo) no aparece en el contenedor, ni lo de `https://mi-nas:5543` en `https://192.168.1.10:5543`. Conviene usar siempre la misma dirección en cada dispositivo.
 - El service worker guarda el léxico (`datos/lexico.json`) en su caché y no lo vuelve a pedir: tras `npm run datos` con pistas nuevas, los dispositivos que ya tenían la app seguirán con las antiguas hasta que cambie el nombre de la caché en `public/sw.js` (`crucigramix-v1`).
 - nginx manda `no-cache` en todo salvo en `assets/` (que lleva la huella en el nombre), así que el navegador pregunta siempre por la versión nueva y recibe un 304 si no ha cambiado. El léxico se sirve comprimido.
 - La clave del certificado queda sin cifrar en `certs/`: no pongas esa carpeta donde la vea quien no deba.

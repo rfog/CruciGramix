@@ -1,14 +1,15 @@
 # CruciGramix
 
-Crucigramas, sopas de letras, dameros y sudokus en español, compuestos al momento en el propio dispositivo. Es una aplicación web instalable (PWA) que funciona sin conexión, pensada sobre todo para el móvil y la tableta.
+Crucigramas, sopas de letras, dameros, sudokus y sumsudokus en español, compuestos al momento en el propio dispositivo. Es una aplicación web instalable (PWA) que funciona sin conexión, pensada sobre todo para el móvil y la tableta.
 
 - **Crucigramas** con casillas negras o con barras, cuadrados o no (de 8 a 13 casillas de lado en el móvil), con palabras propias opcionales.
 - **Colección**: crucigramas grandes compuestos con calma en un ordenador y servidos con la app.
 - **Sopas de letras** y **dameros** (un texto escondido que se descubre resolviendo definiciones; los textos son citas de Wikiquote).
 - **Sudokus** en tres niveles. La dificultad se mide por las técnicas que pide resolverlos razonando, no por el número de pistas; todos tienen solución única y ninguno obliga a probar a ciegas.
+- **Sumsudokus** (killer sudoku) en fácil y medio: una colección compuesta en un ordenador y servida con la app. Fácil se resuelve con las combinaciones de cada jaula y trae algún número puesto; medio pide además la regla del 45. Todos tienen solución única.
 - **Tiempo** de cada partida y, si se elige al crearla, **contrarreloj**: cada palabra (o fila, columna o caja del sudoku) completada da tiempo extra, y si se acaba se puede seguir y recuperarlo: cuenta cómo se termina.
 - Exportación a **PDF** de cualquier pasatiempo, con la solución aparte si se quiere.
-- Todo se guarda en el navegador: no hay cuentas ni servidor que guarde nada.
+- Todo se guarda en el navegador, sin cuentas. Con el docker (ver [docs/despliegue-docker.md](docs/despliegue-docker.md)), los crucigramas y sumsudokus de las colecciones resueltos en un dispositivo salen resueltos en todos.
 
 Las palabras y las acepciones salen del Wikcionario en español, y la mayoría de las definiciones las redactó un modelo de lenguaje local a partir de ellas.
 
@@ -93,13 +94,22 @@ node tools/coleccion.mjs --tamano 15x15 --modo negros --cantidad 14
 
 Compone crucigramas sin el límite de tiempo del móvil (5 min cada uno por defecto, 20 como máximo), varios a la vez, y los añade a `public/coleccion/`. Cada ejecución hace un solo tamaño y modo. Detalles y medidas en la [chuleta](docs/chuleta-actualizacion.md#7-colección-de-crucigramas) y en [docs/coleccion-en-servidor.md](docs/coleccion-en-servidor.md).
 
+### Los sumsudokus
+
+```bash
+node tools/coleccion-sumas.mjs --facil 50 --medio 50
+```
+
+Los añade a `public/sumas/indice.json` (todos en ese fichero; cada uno ocupa unos cientos de bytes). Cada uno tarda unos milisegundos. `node tools/sumas.mjs --ver` prueba el generador (`src/sumas.mjs`) y comprueba la solución única con una vuelta atrás aparte.
+
 ## Estructura
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/` | La app (TypeScript, sin framework). `generador.mjs`, `sopa.mjs`, `damero.mjs` y `sudoku.mjs` componen los pasatiempos y también se usan desde `tools/`; `trabajador.ts` ejecuta el generador en un Web Worker |
-| `public/` | Lo que se sirve tal cual: manifiesto, service worker, icono, `datos/` y `coleccion/` |
-| `tools/` | Preparación de datos, colección, paquete y pruebas de consola (`generar.mjs`, `pdf-prueba.mjs`, `sudoku.mjs`) |
+| `src/` | La app (TypeScript, sin framework). `generador.mjs`, `sopa.mjs`, `damero.mjs`, `sudoku.mjs` y `sumas.mjs` componen los pasatiempos y también se usan desde `tools/`; `trabajador.ts` ejecuta el generador en un Web Worker |
+| `public/` | Lo que se sirve tal cual: manifiesto, service worker, icono, `datos/`, `coleccion/` y `sumas/` |
+| `tools/` | Preparación de datos, colección, paquete y pruebas de consola (`generar.mjs`, `pdf-prueba.mjs`, `sudoku.mjs`, `sumas.mjs`) |
+| `deploy/nas/` | Docker: nginx y el servicio de resueltos compartidos (`api/servidor.mjs`) |
 | `deploy/nas/` | `compose.yaml` y `nginx.conf` del contenedor |
 | `data/` | Volcados y resultados intermedios; solo `pistas.jsonl` va en el repositorio |
 | `docs/` | Notas de diseño, despliegue, la chuleta y cómo se publica este repositorio ([publicar.md](docs/publicar.md)) |
@@ -107,6 +117,6 @@ Compone crucigramas sin el límite de tiempo del móvil (5 min cada uno por defe
 ## Licencias
 
 - **Código**: [MIT](LICENSE).
-- **Datos** (`public/datos/`, `public/coleccion/`, `data/pistas.jsonl` y lo que la app compone con ellos): [CC BY-SA 4.0](LICENSE-DATOS.md), la licencia de sus fuentes. Quien los reutilice debe citar la autoría y mantener la misma licencia.
+- **Datos** (`public/datos/`, `public/coleccion/`, `public/sumas/`, `data/pistas.jsonl` y lo que la app compone con ellos): [CC BY-SA 4.0](LICENSE-DATOS.md), la licencia de sus fuentes. Quien los reutilice debe citar la autoría y mantener la misma licencia.
 
 Fuentes y bibliotecas, con su autoría y licencia, en [ATRIBUCIONES.md](ATRIBUCIONES.md). La app las muestra en el menú, en «Créditos y licencias».

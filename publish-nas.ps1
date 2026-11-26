@@ -50,6 +50,7 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item $dist (Join-Path $out 'web') -Recurse
 Copy-Item (Join-Path $root 'deploy/nas/compose.yaml'), (Join-Path $root 'deploy/nas/nginx.conf') $out
+Copy-Item (Join-Path $root 'deploy/nas/api') (Join-Path $out 'api') -Recurse
 
 # 3. Certificado en PEM, que es lo que lee nginx.
 $certs = Join-Path $out 'certs'
@@ -101,15 +102,25 @@ if ($Deploy) {
     $confAntes = Join-Path $Deploy 'nginx.conf'
     $primera = -not (Test-Path (Join-Path $Deploy 'compose.yaml'))
     $reiniciar = (Test-Path $confAntes) -and ((Get-FileHash $confAntes).Hash -ne (Get-FileHash (Join-Path $out 'nginx.conf')).Hash)
+    $apiAntes = Join-Path $Deploy 'api/servidor.mjs'
+    if (-not (Test-Path $apiAntes) -or (Get-FileHash $apiAntes).Hash -ne (Get-FileHash (Join-Path $out 'api/servidor.mjs')).Hash) { $reiniciar = $true }
+    $composeAntes = Join-Path $Deploy 'compose.yaml'
+    if ((Test-Path $composeAntes) -and (Get-FileHash $composeAntes).Hash -ne (Get-FileHash (Join-Path $out 'compose.yaml')).Hash) { $reiniciar = $true }
     $certAntes = Join-Path $Deploy 'certs/crucigramix.crt'
     if ((Test-Path $certAntes) -and ((Get-FileHash $certAntes).Hash -ne (Get-FileHash $crt).Hash)) { $reiniciar = $true }
     robocopy (Join-Path $out 'web') (Join-Path $Deploy 'web') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'La copia de la app ha fallado.' }
     robocopy $certs (Join-Path $Deploy 'certs') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'La copia del certificado ha fallado.' }
+    # api/ es el código del servicio; estado/ (los resueltos compartidos) no se toca nunca, pero
+    # tiene que existir: Container Manager de Synology no crea las carpetas de los volúmenes.
+    $estado = Join-Path $Deploy 'estado'
+    if (-not (Test-Path $estado)) { New-Item -ItemType Directory $estado | Out-Null }
+    robocopy (Join-Path $out 'api') (Join-Path $Deploy 'api') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw 'La copia del servicio ha fallado.' }
     Copy-Item (Join-Path $out 'compose.yaml'), (Join-Path $out 'nginx.conf') $Deploy -Force
     if ($primera) { Write-Host "Copiado a $Deploy. Falta crear el proyecto de Docker (ver docs/despliegue-docker.md)." }
-    elseif ($reiniciar) { Write-Host "Copiado a $Deploy. Han cambiado nginx.conf o el certificado: reinicia el contenedor." }
+    elseif ($reiniciar) { Write-Host "Copiado a $Deploy. Han cambiado nginx.conf, el certificado, compose.yaml o el servicio: vuelve a desplegar el proyecto (docker compose up -d) o reinicia los contenedores." }
     else { Write-Host "Copiado a $Deploy. No hace falta reiniciar: nginx sirve ya la versión nueva." }
 }
 # robocopy deja códigos de 1 a 7 cuando copia bien; que el guion acabe en 0.

@@ -3,6 +3,7 @@ import { listar, guardar, borrar } from './almacen';
 import { componer as pedirCrucigrama } from './motor';
 import { cargarIndice } from './coleccion';
 import { resueltosColeccion } from './almacen';
+import { sincronizar } from './compartido';
 import { casillaContrarreloj, nuevoContrarreloj, textoTiempo } from './reloj';
 import type { Crucigrama, Modo, PalabraPropia } from './tipos';
 
@@ -138,7 +139,8 @@ export function mostrarInicio(app: HTMLElement, abrir: (id: string) => void, ver
   const tarjetaColeccion = el('section', 'tarjeta');
   tarjetaColeccion.hidden = true;
   vista.append(tarjetaColeccion);
-  cargarIndice().then((indice) => {
+  // Primero lo resuelto en otros dispositivos (si hay servicio; si no, enseguida sigue).
+  Promise.all([cargarIndice(), sincronizar()]).then(([indice]) => {
     if (!indice?.length) return;
     const resueltos = resueltosColeccion();
     const quedan = indice.filter((e) => !resueltos.has(e.id)).length;

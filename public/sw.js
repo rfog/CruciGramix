@@ -14,12 +14,15 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // El servicio de resueltos compartidos (deploy/nas/api) siempre a la red, sin caché.
+  if (new URL(req.url).pathname.includes('/api/')) return;
   const guardar = (res) => {
     if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
     return res;
   };
-  // El índice de la colección cambia al añadir crucigramas: red primero, como la página.
-  if (req.mode === 'navigate' || new URL(req.url).pathname.endsWith('/coleccion/indice.json')) {
+  // Los índices de las colecciones cambian al añadir crucigramas o sumsudokus: red primero.
+  const ruta = new URL(req.url).pathname;
+  if (req.mode === 'navigate' || ruta.endsWith('/coleccion/indice.json') || ruta.endsWith('/sumas/indice.json')) {
     e.respondWith(fetch(req).then(guardar).catch(() => caches.match(req).then((r) => r ?? caches.match('./'))));
     return;
   }

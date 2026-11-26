@@ -1,7 +1,9 @@
 // Colección: crucigramas compuestos fuera del móvil (tools/coleccion.mjs) y publicados como
 // archivos estáticos en coleccion/. Al abrir uno se copia al almacén local como una partida más
-// (id «col-<id>»); los resueltos se apuntan en este dispositivo.
+// (id «col-<id>»); los resueltos se apuntan en el dispositivo y, si hay servicio, se comparten
+// con los demás (ver compartido.ts).
 import { cargar, guardar, resueltosColeccion, PREFIJO_COLECCION } from './almacen';
+import { sincronizar } from './compartido';
 import { exportarPdf } from './exportar';
 import { textoTiempo, tiempoResumen } from './reloj';
 import { NEGRO } from './tipos';
@@ -68,7 +70,7 @@ export function mostrarColeccion(app: HTMLElement, nav: { volver: () => void; ab
 
   cargarIndice().then((indice) => {
     if (!indice?.length) { estado.textContent = 'No hay ninguna colección publicada.'; return; }
-    const resueltos = resueltosColeccion();
+    let resueltos = resueltosColeccion();
     let grupo = localStorage.getItem('crucigramix.coleccion.grupo') ?? '';
     let ocultar = localStorage.getItem('crucigramix.coleccion.ocultar') === '1';
     const grupos = [...new Set(indice.map(grupoDe))];
@@ -123,5 +125,7 @@ export function mostrarColeccion(app: HTMLElement, nav: { volver: () => void; ab
     }
     tarjeta.replaceChildren(filtros, verResueltos, lista, estado);
     pintar();
+    // Lo resuelto en otros dispositivos.
+    sincronizar().then((nuevos) => { if (nuevos) { resueltos = resueltosColeccion(); pintar(); } });
   });
 }

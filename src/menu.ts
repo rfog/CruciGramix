@@ -9,7 +9,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', texto = '
   return e;
 };
 
-export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; sopas: () => void; dameros: () => void; sudokus: () => void }) {
+export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; sopas: () => void; dameros: () => void; sudokus: () => void; sumas: () => void }) {
   app.replaceChildren();
   const vista = el('main', 'inicio menu');
   vista.append(el('h1', '', 'CruciGramix'));
@@ -26,6 +26,7 @@ export function mostrarMenu(app: HTMLElement, nav: { crucigramas: () => void; so
     entrada('Sopas de letras', 'Componer y resolver rodeando las palabras', listarSopas().filter((r) => !r.terminado).length, nav.sopas),
     entrada('Dameros', 'Un texto escondido que se descubre con definiciones', listarDameros().filter((r) => !r.terminado).length, nav.dameros),
     entrada('Sudokus', 'Tres niveles, siempre resolubles razonando', listarSudokus().filter((r) => !r.terminado).length, nav.sudokus),
+    entrada('Sumsudokus', 'Sudokus con jaulas que suman; fácil y medio', listarSudokus(true).filter((r) => !r.terminado).length, nav.sumas),
   );
   const pie = el('p', 'pie', 'Palabras y definiciones basadas en el Wikcionario en español (CC BY-SA 4.0). ');
   const creditos = el('button', 'pie-enlace', 'Créditos y licencias');

@@ -177,6 +177,12 @@ export interface Sudoku {
   nivel: Nivel;
   /** 81 casillas, fila a fila: el número dado o 0 si está vacía. */
   pistas: number[];
+  /** Solo en los sumsudokus: cada jaula es [suma, casillas…], con las casillas en orden. */
+  jaulas?: number[][];
+  /** Sumsudokus: combinaciones tachadas por el jugador para un grupo de casillas. La clave son
+   * las casillas del grupo en orden, separadas por comas; el valor, las combinaciones tachadas
+   * (bit d si lleva el número d), de todo el grupo, incluidos los números ya puestos. */
+  tachadas?: Record<string, number[]>;
   solucion: number[];
   /** Lo escrito por el jugador (0 = nada); en las casillas dadas, el número dado. */
   entradas: number[];
