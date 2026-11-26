@@ -40,6 +40,8 @@ function diccionario(longitudMax: number, propias: string[] = []) {
   return d;
 }
 
+const SOPA_MS = 2000;
+
 // Sopa de letras: palabras con definición propia (no formas flexivas), mejor las conocidas.
 async function sopa(d: PeticionSopa): Promise<RespuestaSopa> {
   await cargar(d.urlDatos);
@@ -59,10 +61,25 @@ async function sopa(d: PeticionSopa): Promise<RespuestaSopa> {
   const propias = d.propias ?? [];
   for (const p of propias) grafia.set(p.palabra, p.texto);
   const obligatorias = propias.map((p) => p.palabra);
-  for (let intento = 0; intento < 20; intento++) {
-    const candidatas = [...barajar(conocidas), ...barajar(resto)].filter((p) => !obligatorias.includes(p));
+  // Muchos intentos (hasta SOPA_MS) y se queda con el que mete más palabras. En cada uno, las
+  // palabras de hasta cierta longitud van primero: si se piden muchas en poco sitio, las largas
+  // lo llenan enseguida. El tope varía alrededor de lo que cabe por palabra.
+  const media = (filas * columnas * 0.68) / cuantas;
+  const inicio = Date.now();
+  type Resultado = NonNullable<ReturnType<typeof generarSopa>>;
+  let mejor: Resultado | null = null;
+  for (let intento = 0; Date.now() - inicio < SOPA_MS || (!mejor && intento < 200); intento++) {
+    const tope = Math.max(minLetras, Math.round(media * (1 + Math.random() * 0.8)));
+    const cabe = (p: string) => p.length <= tope;
+    const candidatas = [...barajar(conocidas.filter(cabe)), ...barajar(resto.filter(cabe)), ...barajar(conocidas.filter((p) => !cabe(p)))]
+      .filter((p) => !obligatorias.includes(p));
     const s = generarSopa({ filas, columnas, nivel, obligatorias, candidatas, cuantas });
-    if (!s) continue;
+    if (s && (!mejor || s.sinSitio.length < mejor.sinSitio.length
+      || (s.sinSitio.length === mejor.sinSitio.length && s.palabras.length > mejor.palabras.length))) mejor = s;
+    if (mejor && !mejor.sinSitio.length && mejor.palabras.length >= cuantas) break;
+  }
+  if (mejor) {
+    const s = mejor;
     const palabras = (s.palabras as { palabra: string; fila: number; columna: number; df: number; dc: number }[])
       .map((p) => ({ ...p, texto: grafia.get(p.palabra) ?? p.palabra }))
       .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
