@@ -22,11 +22,17 @@ const VECINAS = Array.from({ length: 81 }, (_, i) => {
 /** Cuenta soluciones (hasta `tope`) con las jaulas y los números puestos. */
 function contar(pistas, jaulas, tope = 2) {
   const todas = [...jaulas];
-  pistas.forEach((d, i) => { if (d) todas.push({ suma: d, casillas: [i] }); });
-  const de = new Int16Array(81);
+  const de = new Int16Array(81).fill(-1);
   todas.forEach((j, k) => j.casillas.forEach((i) => (de[i] = k)));
+  // Los números puestos fuera de jaula son jaulas de una casilla.
+  pistas.forEach((d, i) => { if (d && de[i] < 0) { de[i] = todas.length; todas.push({ suma: d, casillas: [i] }); } });
   const g = new Array(81).fill(0), usado = new Uint16Array(todas.length);
   const resto = todas.map((j) => j.suma), libres = todas.map((j) => j.casillas.length);
+  // Los de dentro de una jaula se ponen de entrada.
+  pistas.forEach((d, i) => {
+    const k = de[i];
+    if (d && todas[k].casillas.length > 1) { g[i] = d; usado[k] |= bit(d); resto[k] -= d; libres[k]--; }
+  });
   let n = 0;
   const posibles = (i) => {
     let m = 0x3fe;
@@ -79,11 +85,14 @@ for (const nivel of niveles) {
     jaulas.push(s.jaulas.length);
     dadas.push(s.pistas.filter(Boolean).length);
     const unica = contar(s.pistas, s.jaulas) === 1;
-    const todas = [...s.jaulas, ...s.pistas.flatMap((d, i) => (d ? [{ suma: d, casillas: [i] }] : []))];
-    const r = resolverSumas(todas);
+    const enJaula = new Set(s.jaulas.flatMap((j) => j.casillas));
+    const sueltos = [], puestos = [];
+    s.pistas.forEach((d, i) => { if (d) (enJaula.has(i) ? puestos.push([i, d]) : sueltos.push({ suma: d, casillas: [i] })); });
+    const r = resolverSumas([...s.jaulas, ...sueltos], 2, puestos);
     const bien = r.celdas.every((x, i) => x === s.solucion[i]);
     const suman = s.jaulas.every((j) => j.casillas.reduce((a, i) => a + s.solucion[i], 0) === j.suma);
-    if (!unica || !bien || !suman || r.nivel !== NIVELES_SUMAS[nivel]) {
+    // Con los números destapados puede bastar un nivel menos: lo que cuenta es no pasarse.
+    if (!unica || !bien || !suman || !r.nivel || r.nivel > NIVELES_SUMAS[nivel]) {
       errores++;
       console.log(`ERROR ${nivel}: única=${unica} razonando=${bien} sumas=${suman} nivel=${r.nivel}`);
     }

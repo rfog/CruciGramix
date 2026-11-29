@@ -127,9 +127,15 @@ node tools/coleccion-sumas.mjs --facil 20 --medio 20
 - Tarda un par de segundos: cada uno lleva milisegundos.
 - Cada uno se comprueba antes de guardarlo (que se resuelve razonando en su nivel, con solución
   única) y no se repite ninguno de los que ya hay. La numeración sigue a la existente.
-- Fácil: jaulas pequeñas y algún número puesto. Medio: jaulas de hasta 5 casillas, ningún número
-  puesto, y pide la regla del 45.
+- Fácil: jaulas de hasta 3 casillas y 8 números puestos. Medio: jaulas de hasta 5 casillas,
+  4 números puestos, y pide la regla del 45. Se cambia en `CONF`, al principio de `src/sumas.mjs`.
 - Como en los crucigramas, mejor no empezar de cero: los resueltos se apuntan por número.
+- Si se cambia la dificultad, se pueden rehacer los que ya hay sin tocar los resueltos (sus
+  números se ven en `https://<nas>:5543/api/resueltos`, en `sumas`):
+
+  ```powershell
+  node tools/coleccion-sumas.mjs --rehacer --conservar s0001,s0002
+  ```
 
 Para probar el generador (comprueba la solución única con una vuelta atrás aparte y mide):
 

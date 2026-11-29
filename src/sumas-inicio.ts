@@ -20,8 +20,8 @@ export interface EntradaSumas {
 }
 
 const NIVELES: [NivelSumas, string, string][] = [
-  ['facil', 'Fácil', 'Jaulas pequeñas y algún número puesto: basta con las combinaciones de cada jaula y buscar la única casilla posible.'],
-  ['medio', 'Medio', 'Jaulas mayores y sin números puestos: además hay que usar la regla del 45 (lo que les falta a una fila, columna o caja).'],
+  ['facil', 'Fácil', 'Jaulas de hasta 3 casillas y 8 números puestos: basta con las combinaciones de cada jaula y buscar la única casilla posible.'],
+  ['medio', 'Medio', 'Jaulas mayores y 4 números puestos: además hay que usar la regla del 45 (lo que les falta a una fila, columna o caja).'],
 ];
 const CLAVE_GRUPO = 'crucigramix.sumas.grupo', CLAVE_OCULTAR = 'crucigramix.sumas.ocultar';
 

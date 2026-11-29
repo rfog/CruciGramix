@@ -21,9 +21,11 @@ import { UNIDADES, UNIDADES_DE } from './sudoku.mjs';
 
 export const NIVELES_SUMAS = { facil: 1, medio: 2 };
 // Tamaño máximo de jaula, cuántos números puestos se toleran y a cuántas jaulas se apunta.
+// `puestos`: números a la vista en total; los que falten tras componer se destapan en casillas
+// de jaulas grandes, en cajas distintas. Solo facilitan: el nivel se mide antes de ponerlos.
 const CONF = {
-  facil: { nivel: 1, maxTam: 4, maxDadas: 6, jaulas: 34 },
-  medio: { nivel: 2, maxTam: 5, maxDadas: 2, jaulas: 27 },
+  facil: { nivel: 1, maxTam: 3, maxDadas: 6, jaulas: 36, puestos: 8 },
+  medio: { nivel: 2, maxTam: 5, maxDadas: 2, jaulas: 27, puestos: 4 },
 };
 
 const FILA = (i) => Math.floor(i / 9), COL = (i) => i % 9;
@@ -73,9 +75,10 @@ function rellenar(rnd) {
 
 /**
  * Resuelve razonando sin pasar de `maxNivel`. `jaulas`: [{ suma, casillas }]; las de una casilla
- * son números dados. Devuelve { nivel, celdas }: nivel 0 si no llega al final.
+ * son números dados. `puestos`: [casilla, número] de números dados dentro de jaulas grandes.
+ * Devuelve { nivel, celdas }: nivel 0 si no llega al final.
  */
-export function resolverSumas(jaulas, maxNivel = 2) {
+export function resolverSumas(jaulas, maxNivel = 2, puestos = []) {
   const g = new Array(81).fill(0), cand = new Uint16Array(81).fill(TODOS);
   let libres = 81, nivel = 1, roto = false;
   const poner = (i, d) => {
@@ -203,6 +206,7 @@ export function resolverSumas(jaulas, maxNivel = 2) {
 
   const TECNICAS = [[1, unicos], [1, porJaula], [2, obligados], [2, regla45], [2, bloqueados], [2, parejas]];
   for (const j of jaulas) if (j.casillas.length === 1) poner(j.casillas[0], j.suma);
+  for (const [i, d] of puestos) if (!g[i]) poner(i, d);
   while (libres && !roto) {
     let avance = false;
     for (const [n, tecnica] of TECNICAS) {
@@ -262,6 +266,15 @@ export function generarSumas(nivelPedido, semilla = Date.now(), intentos = 60) {
     for (const j of dadas) pistas[j.casillas[0]] = j.suma;
     const grandes = jaulas.filter((j) => j.casillas.length > 1).map(({ suma, casillas }) => ({ suma, casillas }))
       .sort((x, y) => x.casillas[0] - y.casillas[0]);
+    // Destapar números hasta los previstos, cada uno en una caja que aún no tenga ninguno.
+    const caja = (i) => Math.floor(FILA(i) / 3) * 3 + Math.floor(COL(i) / 3);
+    const conNumero = new Set(dadas.map((j) => caja(j.casillas[0])));
+    for (const i of barajar([...Array(81).keys()], rnd)) {
+      if (pistas.filter(Boolean).length >= cf.puestos) break;
+      if (pistas[i] || conNumero.has(caja(i))) continue;
+      pistas[i] = sol[i];
+      conNumero.add(caja(i));
+    }
     return { nivel: nivelPedido, solucion: sol, pistas, jaulas: grandes };
   }
   return null;
