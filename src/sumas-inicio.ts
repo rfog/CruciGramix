@@ -70,7 +70,7 @@ export function mostrarSumas(app: HTMLElement, nav: { volver: () => void; abrir:
   const explica = el('section', 'tarjeta');
   explica.append(
     el('h2', '', 'Cómo se juega'),
-    el('p', 'ayuda-coleccion', 'Como un sudoku, y además cada jaula (línea discontinua) suma el número de su esquina, sin repetir números dentro de ella.'),
+    el('p', 'ayuda-coleccion', 'Como un sudoku, y además cada jaula (el recuadro de color) suma el número de su esquina, sin repetir números dentro de ella.'),
   );
   const { facil, medio } = SUMAS_INICIAL;
   const contrarreloj = casillaContrarreloj('sudoku',

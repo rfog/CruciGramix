@@ -6,7 +6,7 @@
 // - «Candidatos» rellena las notas con los números posibles y las mantiene al día al poner y quitar.
 // - Los números repetidos en una fila, columna o caja se marcan en rojo (sin mirar la solución);
 //   «Comprobar» sí compara con la solución.
-// - Sumsudokus (con `jaulas`): las jaulas se dibujan con línea discontinua y su suma en la
+// - Sumsudokus (con `jaulas`): las jaulas se dibujan con una banda de color por dentro y su suma en la
 //   esquina; dentro de una jaula tampoco se repiten números, y una jaula llena que no suma lo
 //   que debe se marca en rojo. Los candidatos tienen en cuenta las combinaciones de cada jaula.
 //   Al deslizar el dedo (por una o varias casillas), el teclado deja paso a las combinaciones de
@@ -105,7 +105,7 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
     c.dataset.i = String(i);
     const k = jaulaDe[i];
     if (k >= 0) {
-      // Borde discontinuo en los lados que dan fuera de la jaula.
+      // Banda de color en los lados que dan fuera de la jaula.
       const marco = el('span', 'sk-jaula');
       const otra = (j: number, dentro: boolean) => !dentro || jaulaDe[j] !== k;
       if (otra(i - 9, FILA(i) > 0)) marco.classList.add('t');
@@ -113,6 +113,15 @@ export function mostrarSudoku(app: HTMLElement, s: Sudoku, nav: { volver: () => 
       if (otra(i - 1, COL(i) > 0)) marco.classList.add('l');
       if (otra(i + 1, COL(i) < 8)) marco.classList.add('r');
       c.append(marco);
+      // Esquinas interiores: los dos vecinos de ese lado están en la jaula y el de la diagonal no;
+      // sin esta pieza la banda quedaría cortada en el codo.
+      const misma = (j: number) => jaulaDe[j] === k;
+      const f = FILA(i), co = COL(i);
+      for (const [esq, df, dc] of [['tl', -1, -1], ['tr', -1, 1], ['bl', 1, -1], ['br', 1, 1]] as const) {
+        const ff = f + df, cc = co + dc;
+        if (ff < 0 || ff > 8 || cc < 0 || cc > 8) continue;
+        if (misma(ff * 9 + co) && misma(f * 9 + cc) && !misma(ff * 9 + cc)) c.append(el('span', 'sk-esq ' + esq));
+      }
       if (jaulas[k].casillas[0] === i) {
         const e = el('span', 'sk-suma', String(jaulas[k].suma));
         etiquetas[k] = e;
